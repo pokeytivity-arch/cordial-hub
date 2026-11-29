@@ -971,7 +971,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">28 Nov 2026 · 13:45</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">29 Nov 2026 · 01:20</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -5848,7 +5848,7 @@ function attachMenu(sh){
 }
 function onAttach(k){
   if(k==="photo"){closeSheet();$("#fphoto").click()}
-  else if(k==="cam"){closeSheet();$("#fcam").click()}
+  else if(k==="cam"){closeSheet();if(window.hubCamera)hubCamera();else $("#fcam").click()}
   else if(k==="doc"){closeSheet();$("#fdoc").click()}
   else if(k==="contact"){if(window.hubWaContacts)hubWaContacts();else openSheet(contactForm)}
   else if(k==="loc"){if(window.hubWaLocation)hubWaLocation();else openSheet(locForm)}
@@ -10152,7 +10152,7 @@ function buildChat(c){
   var box=E("div","box"),ta=E("textarea");mentionAttach(ta,function(){return c.members.map(function(id){return {user_id:id,name:mname(id)}}).filter(function(u){return u.user_id!==myId})});ta.id="wat";ta.rows=1;ta.maxLength=2000;ta.setAttribute("aria-label","Message");
   var stk=E("button",null,ic("sticker",26,1.6));stk.type="button";stk.setAttribute("aria-label","Stickers");
   box.appendChild(ta);box.appendChild(stk);
-  var cam=E("button","round",ic("cam",24,1.7));cam.type="button";cam.setAttribute("aria-label","Camera");cam.onclick=function(){$("#fcam").click()};
+  var cam=E("button","round",ic("cam",24,1.7));cam.type="button";cam.setAttribute("aria-label","Camera");cam.onclick=function(){if(window.hubCamera)hubCamera();else $("#fcam").click()};
   var mic=E("button","round g",ic("mic",24,1.8));mic.type="button";mic.setAttribute("aria-label","Record voice message");
   cp.appendChild(plus);cp.appendChild(box);cp.appendChild(cam);cp.appendChild(mic);
   var rec=E("div");rec.id="warec";rec.hidden=true;
@@ -11454,6 +11454,77 @@ setInterval(function(){if(WA.open&&!document.hidden)render();try{if(!document.hi
   };
 })();
 </script>
+<script>
+/* WhatsApp-style camera: live camera full screen, recent hub photos in a strip, gallery, flash, flip.
+   A web app can't read the phone's own camera roll, so the strip shows photos already shared in the hub; the gallery button opens the phone's photos. */
+(function(){
+  var st=null,face="environment",torch=false,ov=null;
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.innerHTML=x;return e}
+  function stop(){try{st&&st.getTracks().forEach(function(t){t.stop()})}catch(e){}st=null}
+  function close(){stop();if(ov){ov.remove();ov=null}document.documentElement.style.overflow=""}
+  function sendFile(f){close();try{sendImages({files:[f],value:""})}catch(e){}}
+  async function start(v,fl){
+    stop();
+    st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:face},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    v.srcObject=st;v.style.transform=face==="user"?"scaleX(-1)":"";await v.play().catch(function(){});
+    var tr=st.getVideoTracks()[0],cap={};try{cap=tr.getCapabilities?tr.getCapabilities():{}}catch(e){}
+    fl.style.visibility=cap.torch?"visible":"hidden";torch=false;fl.classList.remove("on");
+  }
+  window.hubCamera=async function(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){var fc=document.getElementById("fcam");if(fc)fc.click();return}
+    close();ov=el("div");ov.id="hcam";document.documentElement.style.overflow="hidden";
+    var v=el("video");v.setAttribute("playsinline","");v.muted=true;v.autoplay=true;ov.appendChild(v);
+    var top=el("div","hc-top"),x=el("button","hc-b","✕"),fl=el("button","hc-b hc-fl","⚡");x.type=fl.type="button";x.setAttribute("aria-label","Close");fl.setAttribute("aria-label","Flash");
+    x.onclick=close;fl.onclick=function(){var tr=st&&st.getVideoTracks()[0];if(!tr)return;torch=!torch;tr.applyConstraints({advanced:[{torch:torch}]}).then(function(){fl.classList.toggle("on",torch)}).catch(function(){torch=false})};
+    top.appendChild(x);top.appendChild(fl);ov.appendChild(top);
+    /* strip of recent photos from the hub */
+    var strip=el("div","hc-strip");
+    var pics=(window.S&&S.msgs||[]).filter(function(m){return m.kind==="image"&&m.path}).slice(-24).reverse();
+    pics.forEach(function(m){var b=el("button","hc-t");b.type="button";b.setAttribute("aria-label","Send this photo");
+      signed(m.path).then(function(u){b.style.backgroundImage="url('"+u+"')";b.onclick=function(){fetch(u).then(function(r){return r.blob()}).then(function(bl){sendFile(new File([bl],"photo.jpg",{type:bl.type||"image/jpeg"}))}).catch(function(){})}}).catch(function(){});
+      strip.appendChild(b)});
+    if(pics.length)ov.appendChild(strip);
+    var bot=el("div","hc-bot"),gal=el("button","hc-b hc-g","<svg width='26' height='26' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8'><rect x='3' y='4' width='18' height='16' rx='3'/><circle cx='9' cy='10' r='2'/><path d='M21 16l-5-5-9 9'/></svg>"),
+        sh=el("button","hc-shut"),flip=el("button","hc-b hc-g","<svg width='26' height='26' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round'><path d='M20 11a8 8 0 0 0-14.5-4.5L4 8'/><path d='M4 4v4h4'/><path d='M4 13a8 8 0 0 0 14.5 4.5L20 16'/><path d='M20 20v-4h-4'/></svg>");
+    gal.type=sh.type=flip.type="button";gal.setAttribute("aria-label","Choose from your photos");sh.setAttribute("aria-label","Take photo");flip.setAttribute("aria-label","Switch camera");
+    gal.onclick=function(){close();var f=document.getElementById("fphoto");if(f)f.click()};
+    flip.onclick=function(){face=face==="environment"?"user":"environment";start(v,fl).catch(function(){})};
+    sh.onclick=function(){
+      if(!v.videoWidth)return;var c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;var g=c.getContext("2d");
+      if(face==="user"){g.translate(c.width,0);g.scale(-1,1)}g.drawImage(v,0,0);
+      ov.classList.add("snap");setTimeout(function(){ov&&ov.classList.remove("snap")},180);
+      c.toBlob(function(bl){if(!bl)return;var u=URL.createObjectURL(bl);
+        var pv=el("div","hc-pv"),im=el("img");im.src=u;pv.appendChild(im);
+        var bar=el("div","hc-pvbar"),re=el("button","hc-pill","Retake"),sd=el("button","hc-pill hc-send","Send ➤");re.type=sd.type="button";
+        re.onclick=function(){URL.revokeObjectURL(u);pv.remove()};sd.onclick=function(){sendFile(new File([bl],"photo.jpg",{type:"image/jpeg"}))};
+        bar.appendChild(re);bar.appendChild(sd);pv.appendChild(bar);ov.appendChild(pv)},"image/jpeg",.9);
+    };
+    bot.appendChild(gal);bot.appendChild(sh);bot.appendChild(flip);ov.appendChild(bot);
+    document.body.appendChild(ov);
+    try{await start(v,fl)}catch(e){close();var fc=document.getElementById("fcam");if(fc)fc.click()}
+  };
+})();
+</script>
+<style>
+#hcam{position:fixed;inset:0;z-index:2147483200;background:#000;color:#fff;display:flex;flex-direction:column}
+#hcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#hcam.snap::after{content:"";position:absolute;inset:0;background:#fff;opacity:.7;pointer-events:none}
+#hcam .hc-top{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 12px);display:flex;justify-content:space-between;padding:0 16px;z-index:2}
+#hcam .hc-b{width:52px;height:52px;border-radius:50%;border:0;background:rgba(40,40,40,.65);color:#fff;font-size:1.4rem;display:flex;align-items:center;justify-content:center}
+#hcam .hc-fl.on{background:#f5c242;color:#111}
+#hcam .hc-strip{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 150px);display:flex;gap:6px;overflow-x:auto;padding:0 6px;z-index:2;scrollbar-width:none}
+#hcam .hc-strip::-webkit-scrollbar{display:none}
+#hcam .hc-t{flex:none;width:86px;height:86px;border:0;border-radius:4px;background:#333 center/cover no-repeat}
+#hcam .hc-bot{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 30px);display:flex;align-items:center;justify-content:space-around;z-index:2}
+#hcam .hc-g{width:60px;height:60px}
+#hcam .hc-shut{width:80px;height:80px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.25);box-shadow:inset 0 0 0 4px rgba(0,0,0,.25)}
+#hcam .hc-shut:active{background:#fff}
+#hcam .hc-pv{position:absolute;inset:0;background:#000;z-index:3;display:flex;flex-direction:column}
+#hcam .hc-pv img{flex:1;min-height:0;width:100%;object-fit:contain}
+#hcam .hc-pvbar{display:flex;justify-content:space-between;padding:16px 18px calc(env(safe-area-inset-bottom) + 18px)}
+#hcam .hc-pill{border:0;border-radius:999px;padding:12px 22px;font:inherit;font-weight:700;font-size:1rem;background:rgba(255,255,255,.18);color:#fff}
+#hcam .hc-send{background:#25d366;color:#fff}
+</style>
 </body>
 </html>
 </html>
