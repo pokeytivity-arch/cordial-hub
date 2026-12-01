@@ -971,7 +971,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 06:30</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 06:45</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -2064,7 +2064,7 @@ var CHKMAP=[
  [/mattress|\bcot\b|crib/,"Bed or cot and mattress"],[/bedding|bedsheet|blanket|pillow|duvet/,"Bedding"],[/mosquito net/,"Mosquito net"],[/night light/,"Night light"],
  [/uniform/,"Uniform"],[/school bag/,"School bag"],[/lunch ?box/,"Lunch box and water bottle"],[/school shoe/,"School shoes"],[/stationer|pencil|exercise book|eraser/,"Stationery"]
 ];
-var CLOMAP={"Tops":"Everyday outfits","Bottoms":"Everyday outfits","Dresses and one-pieces":"Everyday outfits","Sleepwear":"Sleepwear","Socks":"Socks","Shoes":"Shoes","Layers and outerwear":"Light and warm layers"};
+var CLOMAP={"Tops":"Everyday outfits","Bottoms":"Everyday outfits","Dresses and one-pieces":"Everyday outfits","Two-piece sets":"Everyday outfits","Three-piece sets":"Everyday outfits","Sleepwear":"Sleepwear","Socks":"Socks","Shoes":"Shoes","Layers and outerwear":"Light and warm layers"};
 function chkKeyOf(name){var out=null;CHK.forEach(function(c,ci){c[2].forEach(function(it,ii){if(!out&&it[0]===name)out=ci+"_"+ii})});
   if(!out){var st=chkState(),ex=st.extra||{};Object.keys(ex).forEach(function(ci){(ex[ci]||[]).forEach(function(t,ii){if(!out&&t===name)out="x"+ci+"_"+ii})})}return out}
 var CHKSYNC=0;
@@ -2518,13 +2518,22 @@ function stkAddDlg(opt){
 }
 /* ---------- Clothes: items from receipts or invoices, sorted by type, each with a meter for when Janet is likely to outgrow it ---------- */
 var CLO={open:{},showOut:false,editKid:false,cat:{}};
-var CLOCATS=["Tops","Bottoms","Dresses and one-pieces","Sleepwear","Underwear","Socks","Layers and outerwear","Shoes","Accessories"];
-var CLOICON={"Tops":"👕","Bottoms":"👖","Dresses and one-pieces":"👗","Sleepwear":"🌙","Underwear":"🩲","Socks":"🧦","Layers and outerwear":"🧥","Shoes":"👟","Accessories":"🎀"};
+var CLOCATS=["Tops","Bottoms","Two-piece sets","Three-piece sets","Dresses and one-pieces","Sleepwear","Underwear","Socks","Layers and outerwear","Shoes","Accessories"];
+var CLOICON={"Tops":"👕","Bottoms":"👖","Two-piece sets":"👚","Three-piece sets":"🎽","Dresses and one-pieces":"👗","Sleepwear":"🌙","Underwear":"🩲","Socks":"🧦","Layers and outerwear":"🧥","Shoes":"👟","Accessories":"🎀"};
 /* Glory sees everything about the clothes except what they cost (unless she bought them herself) */
 function cloIsMum(){var m=mumM();return !!(m&&m.user_id===myId)}
 function cloNoAmt(x){return cloIsMum()&&!(x&&x.by===myId)}
 function cloList(){return (S.xo||[]).filter(function(x){return x.kind==="clothes"&&!x.removed})}
 function cloCatOf(c){return CLOCATS.indexOf(c)>=0?c:"Tops"}
+/* outfit sets: "3-piece", "3pcs", "three piece" → Three-piece; "2-piece", "2pcs", "top and shorts set", "shirt & pants" → Two-piece (packs like "jeans 2 pack" are not sets) */
+function cloSetOf(name){var t=" "+String(name||"").toLowerCase()+" ";if(/\bpacks?\b|\bpk\b/.test(t)&&!/\bset\b|\boutfits?\b|\bpiece\b|\bpcs?\b/.test(t))return "";
+  if(/\b(3|three)[\s-]*(piece|pc|pcs)\b|\bwith (a )?(bow )?headband\b.*\bset\b|\bset\b.*\bheadband\b/.test(t))return "Three-piece sets";
+  if(/\b(2|two)[\s-]*(piece|pc|pcs)\b|\b(top|tee|t-shirt|shirt|sweatshirt|blouse|tank)s?\b.*\b(and|&|\+|with)\b.*\b(shorts|pants|trousers|jeans|leggings|skirt)\b|\b(shorts|outfit|clothing|clothes|pants) sets?\b|\boutfits?\b|\bset\b/.test(t))return "Two-piece sets";
+  return ""}
+var CLOSETRUN=0;
+function cloSetsMove(){if(CLOSETRUN||!canWrite||OBS)return;CLOSETRUN=1;
+  (S.xo||[]).forEach(function(x){if(x.kind!=="clothes"||x.removed||x.setChk)return;var c=cloCatOf(x.cat);if(c==="Dresses and one-pieces"||c==="Sleepwear"||c==="Underwear"||c==="Socks"||c==="Shoes"||c==="Accessories"||c==="Layers and outerwear"||c==="Two-piece sets"||c==="Three-piece sets"){xtDoc(x.id,{setChk:1});return}
+    var g=cloSetOf(x.name);xtDoc(x.id,g?{cat:g,setChk:1}:{setChk:1})});}
 var CLOM=30.44*86400000;
 /* US size chart (Carter's style): [lightest lb, heaviest lb, tallest cm] for each size */
 var CLOSZ={"3M":[0,12.5,61],"6M":[12.5,16.5,67],"9M":[16.5,20.5,72],"12M":[20.5,22.5,76],"18M":[22.5,25.5,81],"24M":[25.5,29,86],"2T":[27,31,91],"3T":[31,34,98],"4T":[34,38,105],"5T":[38,42,110],"6":[42,51,122],"7":[51,58,130],"8":[58,66,137],"10":[66,76,142],"12":[76,87,150],"14":[87,100,157]};
@@ -2633,7 +2642,7 @@ async function cloFindPhotos(){
   finally{CLOFIND=false;cloList().forEach(function(x){delete x._got})}
 }
 function xtClothes(){
-  var box=$("#xs-clo");if(!box)return;box.textContent="";
+  var box=$("#xs-clo");if(!box)return;try{cloSetsMove()}catch(e){}box.textContent="";
   var L=cloList(),now=Date.now(),live=L.filter(function(x){return !x.outAt}),gone=L.filter(function(x){return !!x.outAt});
   var top=h("div","card");top.appendChild(h("h2",null,"👕 Clothes"));
   top.appendChild(h("p","meta","Add the receipt, invoice or order confirmation. Cordial sorts the clothes by type with their sizes and how many pieces, and works out when Janet is likely to outgrow each one from her size chart and how fast toddlers grow."));
