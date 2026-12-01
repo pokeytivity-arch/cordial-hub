@@ -971,7 +971,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">29 Nov 2026 · 01:20</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 04:50</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -1923,8 +1923,20 @@ function expRowEl(x){
     /* the small action links sit together on one line at the bottom */
     try{var acts=h("div","xacts");Array.prototype.slice.call(l.querySelectorAll("button.quiet")).forEach(function(b){if(/Read item prices|Request reimbursement|Cancel request/.test(b.textContent))acts.appendChild(b)});if(acts.children.length)l.appendChild(acts)}catch(e){}
     var rt=h("div");rt.style.textAlign="right";if(x.origCur&&x.origAmount){rt.appendChild(h("div","amt",cloMoney(x.origAmount,x.origCur)));rt.appendChild(h("div","meta","(≈ "+money(x.amount)+")"))}else rt.appendChild(h("div","amt",money(x.amount)));
-    var rm=h("button","quiet","Remove");rm.onclick=function(){db.doc("expenses/"+x.id).delete().catch(fail)};
-    if(canWrite&&canRemoveRec(x))rt.appendChild(rm);r.appendChild(l);r.appendChild(rt);var cc=expCat(x);if(cc!=="other"){var cp=xtChip(EXPCAT[cc]||cc,cc==="medical"?"#c2185b":cc==="clothes"?"#7b1fa2":cc==="school"?"#ef6c00":"#1a7f45");cp.style.marginTop="4px";l.insertBefore(cp,l.children[2]||null)}
+    var rm=h("button","quiet","Remove");
+    var ccx=expCat(x),mySide=myId===(ownerM()||{}).user_id?"a":myId===(mumM()||{}).user_id?"b":"";
+    var isBill=(ccx==="clothes"||ccx==="supplies");
+    rm.onclick=function(){
+      if(isBill){
+        var nm=ccx==="clothes"?"clothes":"supplies";if(!confirm("Delete this "+nm+" bill ("+money(+x.amount||0)+")?"))return;
+        /* items that came from the same receipt */
+        var ps={};[x.proof].concat(x.proofs||[]).forEach(function(p){if(p&&p.path)ps[p.path]=1});
+        var its=(S.xo||[]).filter(function(i){return !i.removed&&(i.kind==="clothes"||i.kind==="supply")&&(i.rcpt||[]).some(function(p){return ps[p]})});
+        if(its.length&&confirm("Also remove the "+its.length+(its.length===1?" item":" items")+" from this receipt from the "+(ccx==="clothes"?"wardrobe":"Checklist")+"?\n\n"+its.slice(0,8).map(function(i){return "• "+i.name}).join("\n")+(its.length>8?"\n…":"")))
+          its.forEach(function(i){xtDoc(i.id,{removed:Date.now(),removedBy:myId})});
+      }
+      db.doc("expenses/"+x.id).delete().catch(fail)};
+    if(canWrite&&(canRemoveRec(x)||(isBill&&(x.by===mySide||!x.by))))rt.appendChild(rm);r.appendChild(l);r.appendChild(rt);var cc=expCat(x);if(cc!=="other"){var cp=xtChip(EXPCAT[cc]||cc,cc==="medical"?"#c2185b":cc==="clothes"?"#7b1fa2":cc==="school"?"#ef6c00":"#1a7f45");cp.style.marginTop="4px";l.insertBefore(cp,l.children[2]||null)}
   return r;
 }
 
