@@ -971,7 +971,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 06:20</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 06:30</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -1847,7 +1847,6 @@ function xtBills(cat){
   if(canWrite){var ad=h("button","go",cat==="supplies"?"📸 Add from a receipt or photos":"📸 Add from a receipt or invoice");ad.type="button";ad.onclick=function(){stkAddDlg(cat==="clothes"?{clothes:true,bill:true}:{bill:true})};top.appendChild(ad)}
   var go=h("button","quiet","📋 See the "+(cat==="supplies"?"supplies":"clothes")+" in the Checklist →");go.type="button";go.style.cssText="display:block;margin-top:8px;text-decoration:underline;padding:0";
   go.onclick=function(){showTab("todo");TDT="chk";tdTabs();setTimeout(function(){var e=$(cat==="supplies"?"#xs-stock":"#xs-clo");if(e)e.scrollIntoView({block:"start"})},250)};top.appendChild(go);
-  if(cat==="clothes"&&canWrite){var wbx=cloWipeBtn();if(wbx)top.appendChild(wbx)}
   var list=S.exp.filter(function(x){return expCat(x)===cat}).sort(function(p,q){return String(q.date||"").localeCompare(String(p.date||""))||(q.ts||0)-(p.ts||0)});
   var tot=list.reduce(function(q,x){return q+(+x.amount||0)},0);top.appendChild(h("div","meta",list.length+(list.length===1?" bill":" bills")+" · "+money(tot)));
   box.appendChild(top);
@@ -2638,7 +2637,7 @@ function xtClothes(){
   var L=cloList(),now=Date.now(),live=L.filter(function(x){return !x.outAt}),gone=L.filter(function(x){return !!x.outAt});
   var top=h("div","card");top.appendChild(h("h2",null,"👕 Clothes"));
   top.appendChild(h("p","meta","Add the receipt, invoice or order confirmation. Cordial sorts the clothes by type with their sizes and how many pieces, and works out when Janet is likely to outgrow each one from her size chart and how fast toddlers grow."));
-  if(canWrite){var add=h("button","go","📸 Add from a receipt or invoice");add.type="button";add.onclick=function(){stkAddDlg({clothes:true})};top.appendChild(add);var wbc=cloWipeBtn();if(wbc)top.appendChild(wbc);
+  if(canWrite){var add=h("button","go","📸 Add from a receipt or invoice");add.type="button";add.onclick=function(){stkAddDlg({clothes:true})};top.appendChild(add);
     var nph=live.filter(function(x){return !x.photoPath&&x.rcpt&&x.rcpt.length}).length;
     if(nph){var fp=h("button","quiet",CLOFIND?"Finding photos…":"🖼️ Find photos for "+nph+(nph===1?" item":" items")+" from their receipts");fp.type="button";fp.style.cssText="display:block;margin-top:8px;text-decoration:underline;padding:0";fp.onclick=function(){fp.textContent="Finding photos…";cloFindPhotos()};top.appendChild(fp)}}
   /* the whole wardrobe: when half and most of the pieces will be too small */
