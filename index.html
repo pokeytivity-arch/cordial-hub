@@ -2414,7 +2414,7 @@ function stkAddDlg(opt){
       var wsum=h("div");wsum.style.cssText="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:4px 0 10px;background:rgba(127,127,127,.06)";res.insertBefore(wsum,res.firstChild);
       var paintSum=function(){wsum.textContent="";var on=rows.filter(function(r){return r.cb.checked}),c=on.filter(function(r){return r.clo}),sp=on.filter(function(r){return !r.clo}),off=rows.length-on.length;
         var hd0=h("div",null,"Cordial read "+rows.length+(rows.length===1?" item":" items")+". Here’s where each one goes:");hd0.style.fontWeight="700";wsum.appendChild(hd0);
-        var ln=function(icon,lbl,g){if(!g.length)return;var d=h("div","meta");d.style.cssText="margin-top:6px;color:var(--ink)";d.innerHTML=icon+" <b>"+lbl+" ("+g.length+")</b>: "+g.map(function(r){return esc(r.nm.value.trim()||r.it.name||"")}).join(", ");wsum.appendChild(d)};
+        var ln=function(icon,lbl,g){if(!g.length)return;var d=h("div","meta");d.style.cssText="margin-top:6px;color:var(--ink)";d.innerHTML=icon+" <b>"+lbl+" ("+g.length+")</b>: "+g.map(function(r){return rpEsc(r.nm.value.trim()||r.it.name||"")}).join(", ");wsum.appendChild(d)};
         ln("👕","Clothes",c);ln("🧴","Supplies",sp);
         if(off){var d2=h("div","meta",off+(off===1?" item isn’t ticked, so it won’t be added.":" items aren’t ticked, so they won’t be added."));d2.style.marginTop="6px";wsum.appendChild(d2)}
         if(c.length&&sp.length){var d3=h("div","meta","If you record the money, it’s split into a Clothes bill and a Supplies bill.");d3.style.marginTop="6px";wsum.appendChild(d3)}};
