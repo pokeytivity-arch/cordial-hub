@@ -971,7 +971,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 05:50</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 06:00</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -2474,11 +2474,11 @@ function stkAddDlg(opt){
           if(exSel.value&&me){
             var amt=exAmt;
             {
-              var payer=exSel.value==="reimb"?oth:me,desc=(nSup?"Supplies":"Clothes")+": "+pick.map(function(p){return p.nm.value.trim()}).slice(0,6).join(", ")+(pick.length>6?" and more":"")+(j.store?" ("+j.store+")":"");
+              var payer=exSel.value==="reimb"?oth:me,desc=((opt.clothes||nClo>nSup)?"Clothes":"Supplies")+": "+pick.map(function(p){return p.nm.value.trim()}).slice(0,6).join(", ")+(pick.length>6?" and more":"")+(j.store?" ("+j.store+")":"");
               var dupX=moneyDup(amt,key(new Date(base)));
               if(dupX)exMsg=" "+money(amt)+" on that day was already recorded as "+dupX.what+", so the money wasn’t added again.";
               else{
-                var pft=function(pp){return /\.pdf$/i.test(pp)?{path:pp,name:"receipt.pdf",type:"application/pdf",pk:"invoice"}:{path:pp,name:"receipt.jpg",type:"image/jpeg",pk:"invoice"}},pr=pft(paths[0]),xrec=withShare({cat:nSup?"supplies":"clothes",ts:Date.now(),desc:desc,amount:amt,by:payer,date:key(new Date(base)),proof:pr,fromSupplies:1,addedBy:myId},"exp");if(foreign&&exOrig){xrec.origCur=cur;xrec.origAmount=exOrig;xrec.fxRate=fxR}
+                var pft=function(pp){return /\.pdf$/i.test(pp)?{path:pp,name:"receipt.pdf",type:"application/pdf",pk:"invoice"}:{path:pp,name:"receipt.jpg",type:"image/jpeg",pk:"invoice"}},pr=pft(paths[0]),xrec=withShare({cat:(opt.clothes||nClo>nSup)?"clothes":"supplies",ts:Date.now(),desc:desc,amount:amt,by:payer,date:key(new Date(base)),proof:pr,fromSupplies:1,addedBy:myId},"exp");if(foreign&&exOrig){xrec.origCur=cur;xrec.origAmount=exOrig;xrec.fxRate=fxR}
                 if(paths.length>1)xrec.proofs=paths.map(pft);
                 if(exSel.value==="reimb"){xrec.reimbAt=Date.now();xrec.reimbBy=myId;xrec.reimbReceipts=rcs;xrec.reimbCheck=rchk;var rd2=(rchk&&rchk.read)||{};xrec.reimbRead={amount:typeof rd2.amount==="number"?rd2.amount:null,date:rd2.date||"",narration:rd2.narration||"",payee:rd2.payee||""}}
                 await db.collection("expenses").add(xrec);
