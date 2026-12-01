@@ -907,6 +907,20 @@ body.locked.booting .gcard::after{content:"";display:block;width:28px;height:28p
 .gsorting>.drow:not(.gdrag){opacity:.75}
 /* reaction buttons: a long press opens the emoji picker, never iPhone's Copy / Look Up bar */
 .nosel,.nosel *,.rbtn,.rpick,.rpick *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* iPad and other wide screens (landscape): WhatsApp-style split view, chats on the left and the open chat on the right */
+@media (min-width:900px){
+  #wa{--splitw:min(400px,36vw)}
+  #wa>*:not(#wachat){max-width:var(--splitw);box-sizing:border-box}
+  #wa #wanav{right:auto;width:calc(var(--splitw) - 24px)}
+  #wa #wachat{left:var(--splitw)!important;border-left:1px solid var(--wline,rgba(0,0,0,.12))}
+  #wa::after{content:"💬\A Select a chat to start messaging";white-space:pre;text-align:center;position:fixed;top:0;bottom:0;left:var(--splitw);right:0;display:flex;align-items:center;justify-content:center;color:var(--wmut,#667781);font-size:1.05rem;line-height:2;border-left:1px solid var(--wline,rgba(0,0,0,.12));background:var(--wchat,#efeae2);pointer-events:none;z-index:0}
+}
+/* iPad: full-width top bar, centred bottom bar and sheets */
+@media (min-width:768px){
+  html[data-look] main>.appbar{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding-left:calc(50vw - 50% + 12px);padding-right:calc(50vw - 50% + 12px)}
+  html[data-look] #fbnav{max-width:560px;margin:0 auto}
+  #sheet{max-width:640px;margin:0 auto}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -971,7 +985,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 07:00</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 07:15</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -4911,7 +4925,7 @@ setTimeout(janetQueue,8000);setInterval(janetQueue,300000);
 var BABY_ID="baby_janet",BABY={name:"Janet Onyemachi Chuku",dob:"2024-08-22",unlock:"2036-08-22"};PROF[BABY_ID]=BABY.name;
 function babyAge(){var d=new Date(BABY.dob+"T00:00:00"),n=new Date(),m=(n.getFullYear()-d.getFullYear())*12+n.getMonth()-d.getMonth();if(n.getDate()<d.getDate())m--;var y=Math.floor(m/12),r=m%12,a=[];if(y)a.push(y+" year"+(y>1?"s":""));if(r||!y)a.push(r+" month"+(r===1?"":"s"));return a.join(" ")}
 function babyUnlocked(){return Date.now()>=new Date(BABY.unlock+"T00:00:00").getTime()}
-/* Janet posts at most twice a week and about 6 to 8 times a month: never more than 2 in 7 days, never more than 8 in a month, and at least 3 days apart */
+/* Janet can post any time and about 6 to 8 times a month: never more than 2 in 7 days, never more than 8 in a month, and at least 3 days apart */
 function babyCap(){return {ok:true,next:0};/* photos: no limit any more (owner’s choice, 1 Dec 2026); the old twice-a-week rule is kept below for reference */
 }
 function babyCapOld(){
@@ -5042,7 +5056,7 @@ function openAskJanet(){
 async function babyPost(target,what,quiet,extra){
   try{
     if(OBS||!db||!tabEdit("feed")){if(!quiet)note("Only a parent can ask Cordial to post for Janet.");return false}
-    var cap=babyCap();if(!cap.ok){if(!quiet){note("Janet posts at most twice a week. She can post again on "+babyNextText(cap)+".");setTimeout(function(){note("")},3500)}return false}
+    var cap=babyCap();if(!cap.ok){if(!quiet){note("Janet can post any time. She can post again on "+babyNextText(cap)+".");setTimeout(function(){note("")},3500)}return false}
     var o=ownerM(),m=mumM(),dad=o?mFirst(o.name):"Daddy",mum=m?mFirst(m.name):"Mummy";
     var ss=await sb.auth.getSession(),tk=ss&&ss.data&&ss.data.session&&ss.data.session.access_token;if(!tk)return false;
     if(!quiet)note("Cordial is writing Janet’s post…");
