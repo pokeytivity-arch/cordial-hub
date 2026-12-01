@@ -971,7 +971,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 06:45</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 07:00</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -4912,7 +4912,9 @@ var BABY_ID="baby_janet",BABY={name:"Janet Onyemachi Chuku",dob:"2024-08-22",unl
 function babyAge(){var d=new Date(BABY.dob+"T00:00:00"),n=new Date(),m=(n.getFullYear()-d.getFullYear())*12+n.getMonth()-d.getMonth();if(n.getDate()<d.getDate())m--;var y=Math.floor(m/12),r=m%12,a=[];if(y)a.push(y+" year"+(y>1?"s":""));if(r||!y)a.push(r+" month"+(r===1?"":"s"));return a.join(" ")}
 function babyUnlocked(){return Date.now()>=new Date(BABY.unlock+"T00:00:00").getTime()}
 /* Janet posts at most twice a week and about 6 to 8 times a month: never more than 2 in 7 days, never more than 8 in a month, and at least 3 days apart */
-function babyCap(){
+function babyCap(){return {ok:true,next:0};/* photos: no limit any more (owner’s choice, 1 Dec 2026); the old twice-a-week rule is kept below for reference */
+}
+function babyCapOld(){
   var DAYMS=86400000,now=Date.now(),mine=(S.posts||[]).filter(function(x){return x.by===BABY_ID}).map(function(x){return x.ts||0}).sort(function(a,b){return b-a});
   var wk=mine.filter(function(t){return now-t<7*DAYMS}),d0=new Date(),mo=mine.filter(function(t){var d=new Date(t);return d.getMonth()===d0.getMonth()&&d.getFullYear()===d0.getFullYear()});
   var next=0;if(mine.length)next=Math.max(next,mine[0]+3*DAYMS);if(wk.length>=2)next=Math.max(next,wk[1]+7*DAYMS);
@@ -5137,7 +5139,7 @@ function renderPeople(){
     go.onclick=function(){go.disabled=true;babyPost(sel.value,"being loving, doing amazing things and looking after Janet every day",false).then(function(){go.disabled=false})};
     var jb=h("button","go sm","📝 Add to Janet’s journal");jb.type="button";jb.onclick=openJanetJournal;ba.appendChild(jb);
     ba.appendChild(sel);ba.appendChild(go);bc.appendChild(ba);
-    var cp=babyCap();bc.appendChild(h("div","meta","Janet posts at most twice a week."+(cp.ok?"":" Next post: "+babyNextText(cp)+".")));
+    
   }
   L.appendChild(bc);
   /* everyone who has an account in the hub is always listed here, so the list is never empty */
@@ -7397,8 +7399,8 @@ window.svBurst=function(root,btn,em){
   })(i);
 };
 window.svWarm=function(items){(items||[]).forEach(function(x){try{if(x.vpath)signed(x.vpath).catch(function(){});if(x.mid)getMedia(x.mid);if(x.tmid)getMedia(x.tmid)}catch(e){}})};
-/* each account can keep SV_WEEK videos on stories at a time; a new one is possible when the oldest passes 30 days */
-var SV_WEEK=2;
+/* each account can keep SV_WEEK videos on stories at a time (any 30 days); a new one is possible when the oldest passes 30 days */
+var SV_WEEK=10;
 window.svQuota=function(){
   var now=Date.now(),mine=(S.wstat||[]).filter(function(p){return p.vpath&&(p.up||p.by)===myId&&now-(p.ts||0)<=STORY_MS}).sort(function(a,b){return a.ts-b.ts});
   if(mine.length<SV_WEEK)return {ok:true,used:mine.length,left:SV_WEEK-mine.length};
@@ -9220,7 +9222,7 @@ async function start(session){
     {t:"Tone check",d:"Tone check warns you before you send a heated message. The slider sets how sensitive it is: 0 never warns, 10 warns about almost anything. Messages can’t be edited after sending, so the warning helps keep the record calm.",sel:function(){return "#tonesl"},go:function(){setMenu(true)},ok:function(){return !OBS&&tabOk("msg")}},
     {t:"Account and Settings",d:function(){return "Alerts turn on phone notifications. Sound turns message sounds on or off. Call ringtone lets you pick a tone. Log out is at the bottom."+(isOwner?" Switch account moves you between your accounts.":"")},sel:function(){return "#acctcard"},go:function(){setMenu(true)}},
     {t:"Home: the timeline",d:function(){return "Everything the family shares, newest first."+(tabEdit("feed")?" Tap What’s on your mind to post text (pick a coloured background if you like), photos, a document, an event or a reminder. Videos are not posted here: they go on stories and disappear after 30 days. Use Filters to narrow the list.":" You can read it but not post.")+" Use the back arrow (<) on any page to return to where you were. Tap any name or photo to open that person’s profile."},sel:function(){return look==="classic"?"#grid":"#fbnav [data-t=feed]"},go:function(){showTab(look==="classic"?"home":"feed")},ok:function(){return tabOk("feed")}},
-    {t:"Stories",d:"Tap Create story to share a photo, a video or a text status. A story stays for 30 days, then it disappears and a video’s file is deleted from the hub too. Each account can have 2 videos on stories at a time, up to 45 MB each. On iPhone, Settings > Camera > Record Video > 720p HD keeps a 30-second clip near 20 MB. If a video is longer than 30 seconds, slide to choose the 30 seconds to share. The Social look and WhatsApp’s Updates tab show the very same stories; posting in one shows in the other.",sel:function(){return look==="fb"?"#stories":null},go:function(){showTab(look==="classic"?"home":"feed")},ok:function(){return look!=="classic"}},
+    {t:"Stories",d:"Tap Create story to share a photo, a video or a text status. A story stays for 30 days, then it disappears and a video’s file is deleted from the hub too. Each account can have 10 videos on stories in any 30 days, up to 45 MB each. Photos have no limit. On iPhone, Settings > Camera > Record Video > 720p HD keeps a 30-second clip near 20 MB. If a video is longer than 30 seconds, slide to choose the 30 seconds to share. The Social look and WhatsApp’s Updates tab show the very same stories; posting in one shows in the other.",sel:function(){return look==="fb"?"#stories":null},go:function(){showTab(look==="classic"?"home":"feed")},ok:function(){return look!=="classic"}},
     {t:"Story rings and the story row",d:"A coloured ring around a photo means there is a story you have not watched. Once you have watched everything it goes grey, and a new story brings the colour back. Tap a ringed photo to choose View story or See profile picture. The row mixes people and YouTube channel cards: one person, then one channel, then the next person. Janet’s stories appear in the row too. Tap a channel card to watch its latest video.",sel:function(){return look==="fb"?"#stories":null},go:function(){showTab(look==="classic"?"home":"feed")},ok:function(){return look!=="classic"}},
     {t:"Live YouTube channels",d:"When a YouTube channel in the hub goes live, your phone gets an alert with the channel’s name and the title of the stream, and another when the live ends. Tap it to watch: if the replay is still on YouTube it plays, and if it has been removed the hub says it is no longer available. A live channel shows a red LIVE tag on its card.",sel:function(){return look==="fb"?"#stories":null},go:function(){showTab(look==="classic"?"home":"feed")},ok:function(){return look!=="classic"}},
     {t:"Watching and replying to a story",d:"Tap the right side to go to the next story and the left side to go back. Videos show their thumbnail and a spinner while they load, then play with a progress bar that matches the clip. At the bottom, type a reply or tap an emoji to react: it goes to that person as a private message. Tap the person’s photo or name to open their profile. On your own story you see an eye with the number of views; tap it to see who watched and when, and use the bin to delete the story.",sel:function(){return null},go:function(){showTab(look==="classic"?"home":"feed")},ok:function(){return look!=="classic"}},
