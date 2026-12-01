@@ -971,7 +971,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 06:10</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 06:20</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -2410,6 +2410,15 @@ function stkAddDlg(opt){
         if(dup)rw.appendChild(dn);if(it.merged)rw.appendChild(h("div","meta","Listed more than once on the receipt, so the quantities were added together."));
         res.appendChild(rw);rows.push({it:it,cb:cb,nm:nm,di:di,dup:!!dup,clo:isClo,ccs:ccs,csz:csz,cpc:cpc,ccol:ccol,ph:isClo?rec:null});
       });
+      /* Cordial's summary: where each ticked item is going */
+      var wsum=h("div");wsum.style.cssText="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:4px 0 10px;background:rgba(127,127,127,.06)";res.insertBefore(wsum,res.firstChild);
+      var paintSum=function(){wsum.textContent="";var on=rows.filter(function(r){return r.cb.checked}),c=on.filter(function(r){return r.clo}),sp=on.filter(function(r){return !r.clo}),off=rows.length-on.length;
+        var hd0=h("div",null,"Cordial read "+rows.length+(rows.length===1?" item":" items")+". Here’s where each one goes:");hd0.style.fontWeight="700";wsum.appendChild(hd0);
+        var ln=function(icon,lbl,g){if(!g.length)return;var d=h("div","meta");d.style.cssText="margin-top:6px;color:var(--ink)";d.innerHTML=icon+" <b>"+lbl+" ("+g.length+")</b>: "+g.map(function(r){return esc(r.nm.value.trim()||r.it.name||"")}).join(", ");wsum.appendChild(d)};
+        ln("👕","Clothes",c);ln("🧴","Supplies",sp);
+        if(off){var d2=h("div","meta",off+(off===1?" item isn’t ticked, so it won’t be added.":" items aren’t ticked, so they won’t be added."));d2.style.marginTop="6px";wsum.appendChild(d2)}
+        if(c.length&&sp.length){var d3=h("div","meta","If you record the money, it’s split into a Clothes bill and a Supplies bill.");d3.style.marginTop="6px";wsum.appendChild(d3)}};
+      rows.forEach(function(r){r.cb.addEventListener("change",paintSum);r.nm.addEventListener("input",paintSum)});paintSum();
       var nDup=rows.filter(function(r){return r.dup}).length;
       if(nDup&&nDup===rows.length){var aw=h("div","meta","This receipt looks like it was already added. Nothing new to add.");aw.style.cssText="color:#c07a00;font-weight:700";res.insertBefore(aw,res.firstChild)}
       var me=(ownerM()||{}).user_id===myId?"a":(mumM()||{}).user_id===myId?"b":"",oth=me==="a"?"b":"a",othN=String(nm(oth)||"").split(" ")[0];
