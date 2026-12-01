@@ -971,7 +971,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 05:20</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 05:30</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -1833,6 +1833,19 @@ function xtBills(cat){
   if(canWrite){var ad=h("button","go",cat==="supplies"?"📸 Add from a receipt or photos":"📸 Add from a receipt or invoice");ad.type="button";ad.onclick=function(){stkAddDlg(cat==="clothes"?{clothes:true}:{})};top.appendChild(ad)}
   var go=h("button","quiet","📋 See the "+(cat==="supplies"?"supplies":"clothes")+" in the Checklist →");go.type="button";go.style.cssText="display:block;margin-top:8px;text-decoration:underline;padding:0";
   go.onclick=function(){showTab("todo");TDT="chk";tdTabs();setTimeout(function(){var e=$(cat==="supplies"?"#xs-stock":"#xs-clo");if(e)e.scrollIntoView({block:"start"})},250)};top.appendChild(go);
+  /* one tap to delete everything you added to Clothes today (bills, wardrobe items and their Checklist ticks) */
+  if(cat==="clothes"&&canWrite){
+    var t0=new Date();t0.setHours(0,0,0,0);t0=t0.getTime();
+    var mySide=myId===(ownerM()||{}).user_id?"a":myId===(mumM()||{}).user_id?"b":"";
+    var tIt=(S.xo||[]).filter(function(i){return i.kind==="clothes"&&!i.removed&&(i.added||0)>=t0&&(!i.by||i.by===myId)});
+    var tBl=S.exp.filter(function(x){return expCat(x)==="clothes"&&(x.ts||0)>=t0&&((x.reimbAt?x.reimbBy===myId:x.by===mySide))});
+    if(tIt.length||tBl.length){var wb=h("button","quiet","🗑 Delete everything I added to Clothes today ("+tIt.length+(tIt.length===1?" item":" items")+", "+tBl.length+(tBl.length===1?" bill":" bills")+")");wb.type="button";wb.style.cssText="display:block;margin-top:10px;color:#c62828;text-decoration:underline;padding:0;text-align:left";
+      wb.onclick=function(){if(!confirm("Delete everything you added to Clothes today?\n\n• "+tIt.length+" wardrobe "+(tIt.length===1?"item":"items")+"\n• "+tBl.length+" "+(tBl.length===1?"bill":"bills")+" ("+money(tBl.reduce(function(q,x){return q+(+x.amount||0)},0))+")\n\nThis can’t be undone."))return;
+        tIt.forEach(function(i){xtDoc(i.id,{removed:Date.now(),removedBy:myId})});
+        tBl.forEach(function(x){db.doc("expenses/"+x.id).delete().catch(fail)});
+        CHKSYNC=0;note("Deleted today’s clothes.");setTimeout(function(){note("")},2500)};
+      top.appendChild(wb)}
+  }
   var list=S.exp.filter(function(x){return expCat(x)===cat}).sort(function(p,q){return String(q.date||"").localeCompare(String(p.date||""))||(q.ts||0)-(p.ts||0)});
   var tot=list.reduce(function(q,x){return q+(+x.amount||0)},0);top.appendChild(h("div","meta",list.length+(list.length===1?" bill":" bills")+" · "+money(tot)));
   box.appendChild(top);
