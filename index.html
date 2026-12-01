@@ -971,7 +971,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 04:50</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 05:00</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -1771,11 +1771,12 @@ function moneyDup(amt,date,files){
   return hit?{what:hit,amt:amt,day:day}:null;
 }
 /* what an expense was for. New receipts are sorted by Cordial; older ones by their description, receipt items and what Cordial read */
-var EXPCAT={supplies:"Supplies",clothes:"Clothes",medical:"Medical",school:"School",other:"Other"};
+var EXPCAT={supplies:"Supplies",clothes:"Clothes",medical:"Medical",school:"School",shipping:"Shipping and delivery",other:"Other"};
 function expCat(x){
   if(x.cat&&EXPCAT[x.cat])return x.cat;
   var d=String(x.desc||"").toLowerCase();
   if(/^supplies:/.test(d))return "supplies";if(/^clothes:/.test(d))return "clothes";if(/^medical:/.test(d))return "medical";
+  if(/^(shipping|delivery)\b/.test(d)||/\b(shipping|delivery fee|delivery charge|courier|cargo|freight|haulage|logistics|dhl|fedex|\bups\b|aramex|gig logistics|clearing|customs duty|import duty)\b/.test(d))return "shipping";
   var rc=x.aicheck&&x.aicheck.read&&x.aicheck.read.category;if(rc&&EXPCAT[rc]&&rc!=="other")return rc;
   var t=d+" "+(x.rcItems||[]).concat((x.aicheck&&x.aicheck.read&&x.aicheck.read.items)||[]).map(function(i){return i&&i.name||""}).join(" ").toLowerCase()+" "+String(x.rcShop||"").toLowerCase();
   if(/hospital|clinic|medic|pharm|doctor|\blab\b|laborator|malaria|test|drug|syrup|tablet|vaccin|immuni|antibiot|paracetamol|nisa|consult/.test(t))return "medical";
@@ -1789,7 +1790,7 @@ function expFilterBar(){
   if(!bar){bar=h("div");bar.id="xefbar";bar.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px";L.parentNode.insertBefore(bar,L)}
   bar.textContent="";var cur=XT.ef||"all",cnt={all:S.exp.length};S.exp.forEach(function(x){var c=expCat(x);cnt[c]=(cnt[c]||0)+1});
   (S.xo||[]).forEach(function(x){if(x.kind==="medbill"&&!x.removed){cnt.all++;cnt.medical=(cnt.medical||0)+1}});
-  [["all","All"],["supplies","Supplies"],["clothes","Clothes"],["medical","Medical"],["school","School"],["other","Other"]].forEach(function(f){if(f[0]!=="all"&&!cnt[f[0]])return;
+  [["all","All"],["supplies","Supplies"],["clothes","Clothes"],["medical","Medical"],["school","School"],["shipping","🚚 Shipping and delivery"],["other","Other"]].forEach(function(f){if(f[0]!=="all"&&!cnt[f[0]])return;
     var b=h("button",cur===f[0]?"go":"quiet",f[1]+(cnt[f[0]]?" ("+cnt[f[0]]+")":""));b.type="button";b.style.cssText="padding:5px 12px;font-size:.85rem";b.onclick=function(){XT.ef=f[0];renderExp();expFilterBar()};bar.appendChild(b)});
 }
 /* Supplies and Clothes tabs: only the bills, receipts and reimbursements; the items themselves are in the Checklist */
@@ -1936,7 +1937,11 @@ function expRowEl(x){
           its.forEach(function(i){xtDoc(i.id,{removed:Date.now(),removedBy:myId})});
       }
       db.doc("expenses/"+x.id).delete().catch(fail)};
-    if(canWrite&&(canRemoveRec(x)||(isBill&&(x.by===mySide||!x.by))))rt.appendChild(rm);r.appendChild(l);r.appendChild(rt);var cc=expCat(x);if(cc!=="other"){var cp=xtChip(EXPCAT[cc]||cc,cc==="medical"?"#c2185b":cc==="clothes"?"#7b1fa2":cc==="school"?"#ef6c00":"#1a7f45");cp.style.marginTop="4px";l.insertBefore(cp,l.children[2]||null)}
+    if(canWrite&&(canRemoveRec(x)||(isBill&&(x.by===mySide||!x.by))))rt.appendChild(rm);r.appendChild(l);r.appendChild(rt);var cc=expCat(x);if(cc!=="other"){var cp=xtChip(EXPCAT[cc]||cc,cc==="medical"?"#c2185b":cc==="clothes"?"#7b1fa2":cc==="school"?"#ef6c00":cc==="shipping"?"#455a64":"#1a7f45");cp.style.marginTop="4px";l.insertBefore(cp,l.children[2]||null)}
+    /* change what an expense counts as (e.g. mark a courier or Amazon shipping fee as Shipping and delivery) */
+    if(canWrite&&!x.kind){var tw=h("label","meta");tw.style.cssText="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:.8rem";tw.appendChild(document.createTextNode("Type:"));var ts=h("select");ts.style.cssText="width:auto;padding:3px 6px;font-size:.8rem;margin:0";
+      Object.keys(EXPCAT).forEach(function(k){var o=h("option",null,EXPCAT[k]);o.value=k;if(k===cc)o.selected=true;ts.appendChild(o)});
+      ts.onchange=function(){db.doc("expenses/"+x.id).update({cat:ts.value}).catch(fail)};tw.appendChild(ts);l.appendChild(tw)}
   return r;
 }
 
