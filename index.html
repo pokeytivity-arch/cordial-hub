@@ -971,7 +971,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 05:10</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 05:20</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -2386,9 +2386,10 @@ function stkAddDlg(opt){
           var upv=function(){var m=cloFit({size:csz.value,cat:ccs.value,ts:dts});pv.textContent=!m?"Doesn’t get outgrown":m.small?"⚠️ Likely too small for her already":m.from?"⚠️ Too big for now; fits from about "+cloMon(m.from):"Fits until about "+cloMon(m.end);pv.style.color=!m?"":m.small||m.from?"#c07a00":"#1a7f45"};
           csz.oninput=upv;ccs.onchange=upv;upv();
         }else{
-          if(opt.clothes){var tg=h("div","meta","Not clothing, so it goes to Supplies");tg.style.color="#c07a00";rw.appendChild(tg)}
+          /* in Clothes, things that aren't clothing are left out (not sent to Supplies); tick one only if you really want it saved */
+          if(opt.clothes){cb.checked=false;var tg=h("div","meta","Not clothing, so it’s left out of Clothes. Add it under Supplies if you want to track it.");tg.style.color="#c07a00";rw.appendChild(tg)}
           var dl=h("label");dl.style.cssText="display:flex;gap:8px;align-items:center;margin-top:4px";dl.appendChild(document.createTextNode("Lasts about"));
-          di=h("input");di.type="number";di.min="0";di.value=it.lasts_days||0;di.style.cssText="width:80px";dl.appendChild(di);dl.appendChild(document.createTextNode("days (0 = doesn’t get used up)"));rw.appendChild(dl);
+          di=h("input");di.type="number";di.min="0";di.value=it.lasts_days||0;di.style.cssText="width:80px";dl.appendChild(di);dl.appendChild(document.createTextNode("days (0 = doesn’t get used up)"));if(!opt.clothes)rw.appendChild(dl);
         }
         if(dup)rw.appendChild(dn);if(it.merged)rw.appendChild(h("div","meta","Listed more than once on the receipt, so the quantities were added together."));
         res.appendChild(rw);rows.push({it:it,cb:cb,nm:nm,di:di,dup:!!dup,clo:isClo,ccs:ccs,csz:csz,cpc:cpc,ccol:ccol,ph:isClo?rec:null});
