@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<link rel="preconnect" href="https://8x8.vc" crossorigin><link rel="dns-prefetch" href="https://8x8.vc"><link rel="preconnect" href="https://web-cdn.jitsi.net" crossorigin>
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -985,7 +986,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 07:20</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 08:20</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -6078,6 +6079,26 @@ function loadJitsi(host,path){
   JSCRP[k]=new Promise(function(res,rej){var sc=document.createElement("script");sc.src="https://"+host+path+"external_api.js";sc.onload=function(){window.JitsiMeetExternalAPI?res():rej(new Error("api"))};sc.onerror=function(){delete JSCRP[k];rej(new Error("load"))};document.head.appendChild(sc)});
   return JSCRP[k];
 }
+/* faster calls: fetch the private-room pass and the call software as early as possible (while it rings), in parallel */
+var JWARM={};
+function jaasWarm(room){
+  if(!room)return Promise.resolve(null);
+  var w=JWARM[room];if(w&&Date.now()-w.t<240000)return w.p;
+  var aid="";try{aid=localStorage.getItem("hubJaasApp")||""}catch(e){}
+  if(aid)loadJitsi("8x8.vc","/"+aid+"/").catch(function(){});
+  var p=(async function(){
+    try{
+      var ss=await sb.auth.getSession();var tk=ss&&ss.data&&ss.data.session&&ss.data.session.access_token;if(!tk)return {why:""};
+      var r=await fetch("/api/jaas-token",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tk},body:JSON.stringify({room:room})});
+      if(r.ok){var j=await r.json();if(j&&j.jwt&&j.appId){try{localStorage.setItem("hubJaasApp",j.appId)}catch(e){}loadJitsi("8x8.vc","/"+j.appId+"/").catch(function(){});return {jwt:j.jwt,appId:j.appId}}}
+      var je={};try{je=await r.json()}catch(x){}return {why:" · basic ("+(je.error||r.status)+")"};
+    }catch(e){delete JWARM[room];return {why:""}}
+  })();
+  JWARM[room]={t:Date.now(),p:p};return p;
+}
+window.jaasWarm=jaasWarm;
+/* load the call software quietly a few seconds after the hub opens, so the first call starts quicker */
+setTimeout(function(){try{var aid=localStorage.getItem("hubJaasApp");if(aid)loadJitsi("8x8.vc","/"+aid+"/").catch(function(){})}catch(e){}},6000);
 function jcStatus(t){var e=JC&&JC.querySelector("#jcs");if(e)e.textContent=t}
 function jcTick(){
   if(!JSTART){jcStatus(!JJOINED?"Connecting…":JCUR&&JCUR.calling?"Ringing…":"Waiting for others…");jcAv();return}
@@ -6269,12 +6290,9 @@ function openCall(c){
   (async function(){
     var host="meet.jit.si",path="/",roomName=c.room,jwt=null,priv=false,why="";
     try{
-      var ss=await sb.auth.getSession();var tk=ss&&ss.data&&ss.data.session&&ss.data.session.access_token;
-      if(tk){
-        var r=await fetch("/api/jaas-token",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tk},body:JSON.stringify({room:c.room})});
-        if(r.ok){var j=await r.json();if(j&&j.jwt&&j.appId){host="8x8.vc";path="/"+j.appId+"/";roomName=j.appId+"/"+c.room;jwt=j.jwt;priv=true;nt.href="https://8x8.vc/"+j.appId+"/"+c.room+"?jwt="+j.jwt+"#config.disableDeepLinking=true"}}
-        else{var je={};try{je=await r.json()}catch(x){}why=" · basic ("+(je.error||r.status)+")"}
-      }
+      var j=await jaasWarm(c.room);
+      if(j&&j.jwt&&j.appId){host="8x8.vc";path="/"+j.appId+"/";roomName=j.appId+"/"+c.room;jwt=j.jwt;priv=true;nt.href="https://8x8.vc/"+j.appId+"/"+c.room+"?jwt="+j.jwt+"#config.disableDeepLinking=true"}
+      else if(j&&j.why)why=j.why;
     }catch(e){}
     if(JCUR!==mine||JC.hidden)return;
     JC.querySelector(".jtt b").textContent=base+(priv?" · private":why);
@@ -6282,7 +6300,7 @@ function openCall(c){
       await loadJitsi(host,path);
       if(JCUR!==mine||JC.hidden)return;
       var opts={roomName:roomName,parentNode:mount,width:"100%",height:"100%",
-        configOverwrite:{prejoinPageEnabled:false,prejoinConfig:{enabled:false},requireDisplayName:false,disableDeepLinking:true,startWithVideoMuted:!!c.audio,startWithAudioMuted:!!window.RINGMUTE,resolution:480,toolbarButtons:[],hideConferenceSubject:true,hideConferenceTimer:true,disableInviteFunctions:true,notifications:[],disableThirdPartyRequests:true},
+        configOverwrite:{prejoinPageEnabled:false,prejoinConfig:{enabled:false},requireDisplayName:false,disableDeepLinking:true,startWithVideoMuted:!!c.audio,startWithAudioMuted:!!window.RINGMUTE,resolution:c.audio?180:480,p2p:{enabled:true},enableOpusRed:true,disableAudioLevels:true,enableNoisyMicDetection:false,enableTalkWhileMuted:false,disableJoinLeaveSounds:true,analytics:{disabled:true},enableLayerSuspension:true,channelLastN:c.audio?-1:4,toolbarButtons:[],hideConferenceSubject:true,hideConferenceTimer:true,disableInviteFunctions:true,notifications:[],disableThirdPartyRequests:true},
         interfaceConfigOverwrite:{TOOLBAR_BUTTONS:[],MOBILE_APP_PROMO:false,SHOW_JITSI_WATERMARK:false,SHOW_WATERMARK_FOR_GUESTS:false,DISABLE_JOIN_LEAVE_NOTIFICATIONS:true,HIDE_INVITE_MORE_HEADER:true},
         userInfo:{displayName:S.me||"Guest"}};
       if(jwt)opts.jwt=jwt;
@@ -11088,6 +11106,7 @@ window.hubNotifyMsg=function(m){
 function logCall(call,text){try{db.collection("messages").add({kind:"sys",text:text,ts:Date.now(),by:myId,chat:call.chat})}catch(e){}}
 function showRing(r){
   if(OBS)return;
+  try{if(r&&r.call&&r.call.room&&window.jaasWarm)jaasWarm(r.call.room)}catch(e){}
   RING.cur=r;ringEl.hidden=false;ringEl.textContent="";window.RINGMUTE=false;
   var who=r.out?r.title:r.call.name,kind=r.call.audio?"voice":"video";
   var peer=r.out?((r.call.to||[])[0]||r.id):r.call.by;
