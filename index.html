@@ -971,7 +971,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 06:00</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 06:10</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -1947,7 +1947,7 @@ function expRowEl(x){
         var nm=ccx==="clothes"?"clothes":"supplies";
         /* items that came from the same receipt go with the bill (wardrobe / Checklist and their ticks) */
         var ps={};[x.proof].concat(x.proofs||[]).forEach(function(p){if(p&&p.path)ps[p.path]=1});
-        var its=(S.xo||[]).filter(function(i){return !i.removed&&(i.kind==="clothes"||i.kind==="supply")&&(i.rcpt||[]).some(function(p){return ps[p]})});
+        var its=(S.xo||[]).filter(function(i){return !i.removed&&(ccx==="clothes"?i.kind==="clothes":i.kind==="supply")&&(i.rcpt||[]).some(function(p){return ps[p]})});
         if(!confirm("Delete this "+nm+" bill ("+money(+x.amount||0)+")?"+(its.length?"\n\nThe "+its.length+(its.length===1?" item":" items")+" from this receipt will also be removed from the Checklist:\n"+its.slice(0,8).map(function(i){return "• "+i.name}).join("\n")+(its.length>8?"\n…":""):"")))return;
         its.forEach(function(i){xtDoc(i.id,{removed:Date.now(),removedBy:myId})});
       }
@@ -2402,9 +2402,10 @@ function stkAddDlg(opt){
           csz.oninput=upv;ccs.onchange=upv;upv();
         }else{
           /* in Clothes, things that aren't clothing are left out (not sent to Supplies); tick one only if you really want it saved */
-          if(opt.clothes){cb.checked=false;var tg=h("div","meta","Not clothing, so it’s left out of Clothes. Add it under Supplies if you want to track it.");tg.style.color="#c07a00";rw.appendChild(tg)}
+          /* in a Clothes upload, toys and other non-clothing items go to Supplies with their own Supplies bill */
+          if(opt.clothes){var tg=h("div","meta","🧸 Not clothing, so it goes to Supplies (with its own Supplies bill)");tg.style.color="#c07a00";rw.appendChild(tg)}
           var dl=h("label");dl.style.cssText="display:flex;gap:8px;align-items:center;margin-top:4px";dl.appendChild(document.createTextNode("Lasts about"));
-          di=h("input");di.type="number";di.min="0";di.value=it.lasts_days||0;di.style.cssText="width:80px";dl.appendChild(di);dl.appendChild(document.createTextNode("days (0 = doesn’t get used up)"));if(!opt.clothes)rw.appendChild(dl);
+          di=h("input");di.type="number";di.min="0";di.value=it.lasts_days||0;di.style.cssText="width:80px";dl.appendChild(di);dl.appendChild(document.createTextNode("days (0 = doesn’t get used up)"));rw.appendChild(dl);
         }
         if(dup)rw.appendChild(dn);if(it.merged)rw.appendChild(h("div","meta","Listed more than once on the receipt, so the quantities were added together."));
         res.appendChild(rw);rows.push({it:it,cb:cb,nm:nm,di:di,dup:!!dup,clo:isClo,ccs:ccs,csz:csz,cpc:cpc,ccol:ccol,ph:isClo?rec:null});
@@ -2474,15 +2475,30 @@ function stkAddDlg(opt){
           if(exSel.value&&me){
             var amt=exAmt;
             {
-              var payer=exSel.value==="reimb"?oth:me,desc=((opt.clothes||nClo>nSup)?"Clothes":"Supplies")+": "+pick.map(function(p){return p.nm.value.trim()}).slice(0,6).join(", ")+(pick.length>6?" and more":"")+(j.store?" ("+j.store+")":"");
+              var payer=exSel.value==="reimb"?oth:me;
+              /* one receipt can hold clothes and other things (toys, toiletries…): clothes go to a Clothes bill, the rest to a Supplies bill.
+                 The amount is shared out by the item prices, so the two bills add up to what was paid. */
+              var gC=pick.filter(function(p){return p.clo}),gS=pick.filter(function(p){return !p.clo});
+              var sumP=function(g){return g.reduce(function(q,p){return q+(+p.it.price||0)},0)};
+              var parts=[];if(gC.length)parts.push(["clothes",gC]);if(gS.length)parts.push(["supplies",gS]);
+              var wC=sumP(gC),wS=sumP(gS),wT=wC+wS;
+              var shareOf=function(cat){if(parts.length<2)return 1;if(wT>0)return (cat==="clothes"?wC:wS)/wT;return (cat==="clothes"?gC.length:gS.length)/pick.length};
               var dupX=moneyDup(amt,key(new Date(base)));
               if(dupX)exMsg=" "+money(amt)+" on that day was already recorded as "+dupX.what+", so the money wasn’t added again.";
               else{
-                var pft=function(pp){return /\.pdf$/i.test(pp)?{path:pp,name:"receipt.pdf",type:"application/pdf",pk:"invoice"}:{path:pp,name:"receipt.jpg",type:"image/jpeg",pk:"invoice"}},pr=pft(paths[0]),xrec=withShare({cat:(opt.clothes||nClo>nSup)?"clothes":"supplies",ts:Date.now(),desc:desc,amount:amt,by:payer,date:key(new Date(base)),proof:pr,fromSupplies:1,addedBy:myId},"exp");if(foreign&&exOrig){xrec.origCur=cur;xrec.origAmount=exOrig;xrec.fxRate=fxR}
-                if(paths.length>1)xrec.proofs=paths.map(pft);
-                if(exSel.value==="reimb"){xrec.reimbAt=Date.now();xrec.reimbBy=myId;xrec.reimbReceipts=rcs;xrec.reimbCheck=rchk;var rd2=(rchk&&rchk.read)||{};xrec.reimbRead={amount:typeof rd2.amount==="number"?rd2.amount:null,date:rd2.date||"",narration:rd2.narration||"",payee:rd2.payee||""}}
-                await db.collection("expenses").add(xrec);
-                exMsg=exSel.value==="reimb"?" Saved in Expenses as a reimbursement to "+othN+".":" Saved in Expenses as your contribution.";
+                var pft=function(pp){return /\.pdf$/i.test(pp)?{path:pp,name:"receipt.pdf",type:"application/pdf",pk:"invoice"}:{path:pp,name:"receipt.jpg",type:"image/jpeg",pk:"invoice"}},pr=pft(paths[0]);
+                var done=[],left=amt,leftO=exOrig;
+                for(var pi2=0;pi2<parts.length;pi2++){
+                  var pc=parts[pi2][0],pg=parts[pi2][1],last=pi2===parts.length-1;
+                  var a2=last?Math.round(left*100)/100:Math.round(amt*shareOf(pc)*100)/100;left-=a2;
+                  var o2=null;if(foreign&&exOrig){o2=last?Math.round(leftO*100)/100:Math.round(exOrig*shareOf(pc)*100)/100;leftO-=o2}
+                  var desc=(pc==="clothes"?"Clothes":"Supplies")+": "+pg.map(function(p){return p.nm.value.trim()}).slice(0,6).join(", ")+(pg.length>6?" and more":"")+(j.store?" ("+j.store+")":"")+(parts.length>1?" · part of a "+money(amt)+" receipt":"");
+                  var xrec=withShare({cat:pc,ts:Date.now(),desc:desc,amount:a2,by:payer,date:key(new Date(base)),proof:pr,fromSupplies:1,addedBy:myId},"exp");if(o2!=null){xrec.origCur=cur;xrec.origAmount=o2;xrec.fxRate=fxR}
+                  if(paths.length>1)xrec.proofs=paths.map(pft);
+                  if(exSel.value==="reimb"){xrec.reimbAt=Date.now();xrec.reimbBy=myId;xrec.reimbReceipts=rcs;xrec.reimbCheck=rchk;var rd2=(rchk&&rchk.read)||{};xrec.reimbRead={amount:typeof rd2.amount==="number"?rd2.amount:null,date:rd2.date||"",narration:rd2.narration||"",payee:rd2.payee||""}}
+                  await db.collection("expenses").add(xrec);done.push((pc==="clothes"?"Clothes ":"Supplies ")+money(a2));
+                }
+                exMsg=(exSel.value==="reimb"?" Saved in Expenses as a reimbursement to "+othN:" Saved in Expenses as your contribution")+(done.length>1?" ("+done.join(" + ")+").":".");
               }
             }
           }
