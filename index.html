@@ -971,7 +971,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 05:40</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">1 Dec 2026 · 05:50</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -1844,7 +1844,7 @@ function xtBills(cat){
   box.textContent="";
   var top=h("div","card"),nmC=cat==="supplies"?"Supplies":"Clothes";top.appendChild(h("h2",null,(cat==="supplies"?"🧴 ":"👕 ")+nmC+" bills"));
   top.appendChild(h("p","meta",cat==="supplies"?"Receipts and reimbursements for food, toiletries and general baby items. What was bought, with meters for when it runs out, is in the Checklist.":"Receipts and reimbursements for Janet’s clothes. The wardrobe, with when she’ll outgrow each item, is in the Checklist."));
-  if(canWrite){var ad=h("button","go",cat==="supplies"?"📸 Add from a receipt or photos":"📸 Add from a receipt or invoice");ad.type="button";ad.onclick=function(){stkAddDlg(cat==="clothes"?{clothes:true}:{})};top.appendChild(ad)}
+  if(canWrite){var ad=h("button","go",cat==="supplies"?"📸 Add from a receipt or photos":"📸 Add from a receipt or invoice");ad.type="button";ad.onclick=function(){stkAddDlg(cat==="clothes"?{clothes:true,bill:true}:{bill:true})};top.appendChild(ad)}
   var go=h("button","quiet","📋 See the "+(cat==="supplies"?"supplies":"clothes")+" in the Checklist →");go.type="button";go.style.cssText="display:block;margin-top:8px;text-decoration:underline;padding:0";
   go.onclick=function(){showTab("todo");TDT="chk";tdTabs();setTimeout(function(){var e=$(cat==="supplies"?"#xs-stock":"#xs-clo");if(e)e.scrollIntoView({block:"start"})},250)};top.appendChild(go);
   if(cat==="clothes"&&canWrite){var wbx=cloWipeBtn();if(wbx)top.appendChild(wbx)}
@@ -2434,6 +2434,8 @@ function stkAddDlg(opt){
       rows.forEach(function(r){r.cb.addEventListener("change",function(){if(exSel.value)autoAmt()})});
       exSel.onchange=function(){var v=exSel.value;aw2.hidden=!v;rw2.hidden=v!=="reimb";if(v)autoAmt();
         exHelp.textContent=v==="mine"?"Saved in Expenses as paid by you. It counts only towards your spending and doesn’t show on "+othN+"’s side.":v==="reimb"?"Saved in Expenses as bought by "+othN+" and reimbursed by you. It shows as a reimbursement and counts towards your spending, not "+othN+"’s. The invoice is the proof. If you attach the transfer receipt too, Cordial reads its amount, date and narration and shows you what it found. A transfer for a different amount (for example sent with other money) is fine.":""};
+      /* opened from the Clothes or Supplies bills tab: the point is the bill, so record the money by default */
+      if(me&&opt.bill){exSel.value="mine";try{exSel.onchange()}catch(e){}}
       res.appendChild(exBox);
       var goTxt=rows.every(function(r){return r.clo})?"Add to Clothes":rows.some(function(r){return r.clo})?"Add to Clothes and Supplies":"Add to Supplies";
       go.textContent=goTxt;go.disabled=false;
