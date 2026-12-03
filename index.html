@@ -957,21 +957,37 @@ body.locked.booting .gcard::after{content:"";display:block;width:28px;height:28p
 (function(){try{var b=!!localStorage.getItem("hubAuthBak");for(var i=0;!b&&i<localStorage.length;i++){var k=localStorage.key(i)||"";if(/^sb-.*auth-token/.test(k)&&localStorage.getItem(k))b=true}if(b)document.body.classList.add("booting")}catch(e){}})();
 window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
 <script>
-/* Janet's greeting shows first, before the app: uses the name and photo remembered from the last visit */
+/* shared look for Janet's greeting: full-screen photo of Janet in her school uniform, the greeting over it */
+window.hubGreetShow=function(who,pt,z){
+  var GPHOTO="/icons/g-7a59655da849428a53e3b7ae.jpg",d=new Date(),old=document.getElementById("jgreet");if(old)old.remove();
+  var tint={morning:"rgba(255,154,86,.25)",afternoon:"rgba(255,200,60,.18)",evening:"rgba(120,60,160,.28)",night:"rgba(10,20,60,.45)"}[pt];
+  var icon={morning:"🌅",afternoon:"☀️",evening:"🌆",night:"🌙"}[pt];
+  var o=document.createElement("div");o.id="jgreet";
+  o.style.cssText="position:fixed;inset:0;z-index:"+(z||10100)+";color:#fff;opacity:0;transition:opacity .6s;background:#000 url('"+GPHOTO+"') center 18%/cover no-repeat;overflow:hidden;cursor:pointer;font-family:system-ui,-apple-system,sans-serif";
+  var sh=document.createElement("div");sh.style.cssText="position:absolute;inset:0;background:linear-gradient(180deg,"+tint+" 0%,rgba(0,0,0,0) 35%,rgba(0,0,0,0) 50%,rgba(0,0,0,.78) 100%)";o.appendChild(sh);
+  var chip=document.createElement("div");chip.style.cssText="position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 22px);background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:8px 16px;border-radius:999px;font-weight:700;font-size:.95rem;white-space:nowrap";chip.textContent=icon+" "+d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});o.appendChild(chip);
+  var bt=document.createElement("div");bt.style.cssText="position:absolute;left:0;right:0;bottom:0;padding:0 26px calc(env(safe-area-inset-bottom,0px) + 34px);text-align:center";
+  var t=document.createElement("div");t.style.cssText="font-size:2.4rem;font-weight:800;line-height:1.15;text-shadow:0 3px 14px rgba(0,0,0,.5);transform:translateY(14px);transition:transform .8s cubic-bezier(.2,.8,.2,1)";t.textContent="Good "+pt+", "+who+"!";
+  var sb=document.createElement("div");sb.style.cssText="margin-top:10px;font-size:1.15rem;font-weight:600;text-shadow:0 2px 8px rgba(0,0,0,.5)";sb.textContent="— Janet 💕";
+  var tp=document.createElement("div");tp.style.cssText="margin-top:18px;font-size:.8rem;opacity:.7";tp.textContent="Tap to continue";
+  bt.appendChild(t);bt.appendChild(sb);bt.appendChild(tp);o.appendChild(bt);
+  (document.body||document.documentElement).appendChild(o);
+  var shown=false,go=function(){if(shown)return;shown=true;requestAnimationFrame(function(){o.style.opacity="1";t.style.transform="none"})};
+  var pi=new Image();pi.onload=go;pi.onerror=go;pi.src=GPHOTO;setTimeout(go,700);
+  function close(){o.style.opacity="0";setTimeout(function(){o.remove()},600)}
+  /* the 5½ seconds only start once the hub is open (not while it is still signing in) */
+  o.onclick=close;(function wait(){if(document.body.classList.contains("locked"))return setTimeout(wait,300);setTimeout(close,5500)})();
+};
+</script>
+<script>
+/* Janet's greeting shows first, before the app: a full-screen photo of Janet with "Good morning/afternoon/evening/night, Daddy!" */
 (function(){try{
   var who=localStorage.getItem("hubGreetWho");if(!who)return;
   var d=new Date(),h=d.getHours(),pt=h>=5&&h<12?"morning":h>=12&&h<17?"afternoon":h>=17&&h<21?"evening":"night";
   var x=new Date(d.getTime()-5*3600000),k=x.getFullYear()+"-"+(x.getMonth()+1)+"-"+x.getDate()+"|"+pt;
-  if(localStorage.getItem("hubGreet")===k)return;localStorage.setItem("hubGreet",k);
-  var o=document.createElement("div");o.id="jgreet";
-  o.style.cssText="position:fixed;inset:0;z-index:10500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;color:#fff;transition:opacity .5s;background:"+({morning:"linear-gradient(160deg,#ff9a56,#ffcf6b)",afternoon:"linear-gradient(160deg,#2f9bff,#7fd0ff)",evening:"linear-gradient(160deg,#8a4fff,#ff7eb3)",night:"linear-gradient(160deg,#0b1030,#2a2f6b)"})[pt];
-  var av=document.createElement("div");av.style.cssText="width:170px;height:170px;border-radius:50%;background:#fff3 center/cover no-repeat;border:5px solid #fff;box-shadow:0 8px 30px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:4rem;font-weight:800";
-  var a=localStorage.getItem("hubGreetAv");if(a)av.style.backgroundImage="url("+a+")";else av.textContent="J";
-  var t=document.createElement("div");t.style.cssText="font-size:2rem;font-weight:800;line-height:1.2;text-shadow:0 2px 8px rgba(0,0,0,.25)";t.textContent="Good "+pt+", "+who+"!";
-  var sb=document.createElement("div");sb.style.cssText="font-size:1rem;opacity:.9";sb.textContent="\u2014 Janet";
-  o.appendChild(av);o.appendChild(t);o.appendChild(sb);document.body.appendChild(o);
-  function close(){o.style.opacity="0";setTimeout(function(){o.remove()},500)}
-  o.onclick=close;setTimeout(close,4000);
+  var demo=localStorage.getItem("hubGreetDemo")!=="photo1";
+  if(!demo&&localStorage.getItem("hubGreet")===k)return;localStorage.setItem("hubGreet",k);localStorage.setItem("hubGreetDemo","photo1");
+  window.hubGreetShow(who,pt,10500);
 }catch(e){}})();
 </script>
 <div id="gate"><div class="gcard">
@@ -1012,7 +1028,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">3 Dec 2026 · 11:15</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">3 Dec 2026 · 11:30</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -11437,24 +11453,14 @@ setInterval(function(){if(WA.open&&!document.hidden)render();try{if(!document.hi
 (function(){
   function part(d){var h=d.getHours();return h>=5&&h<12?"morning":h>=12&&h<17?"afternoon":h>=17&&h<21?"evening":"night"}
   function keyOf(d){var x=new Date(d.getTime()-5*3600000);return x.getFullYear()+"-"+(x.getMonth()+1)+"-"+x.getDate()+"|"+part(d)}
-  function show(who){
-    var d=new Date(),pt=part(d),old=document.getElementById("jgreet");if(old)old.remove();
-    var o=document.createElement("div");o.id="jgreet";o.style.cssText="position:fixed;inset:0;z-index:10100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;color:#fff;opacity:0;transition:opacity .5s;background:"+({morning:"linear-gradient(160deg,#ff9a56,#ffcf6b)",afternoon:"linear-gradient(160deg,#2f9bff,#7fd0ff)",evening:"linear-gradient(160deg,#8a4fff,#ff7eb3)",night:"linear-gradient(160deg,#0b1030,#2a2f6b)"})[pt];
-    var av=document.createElement("div");av.style.cssText="width:170px;height:170px;border-radius:50%;background:#fff3 center/cover no-repeat;border:5px solid #fff;box-shadow:0 8px 30px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:4rem;font-weight:800";
-    var a=PF(BABY_ID).avatar;if(a&&typeof setBg==="function"){setBg(av,a);try{getMedia(a).then(function(d){if(d&&d.data&&d.data.length<400000)localStorage.setItem("hubGreetAv",d.data)})}catch(e){}}else av.textContent="J";
-    var t=document.createElement("div");t.style.cssText="font-size:2rem;font-weight:800;line-height:1.2;text-shadow:0 2px 8px rgba(0,0,0,.25)";t.textContent="Good "+pt+", "+who+"!";
-    var sb=document.createElement("div");sb.style.cssText="font-size:1rem;opacity:.9";sb.textContent="— Janet";
-    o.appendChild(av);o.appendChild(t);o.appendChild(sb);document.body.appendChild(o);
-    requestAnimationFrame(function(){o.style.opacity="1"});
-    function close(){o.style.opacity="0";setTimeout(function(){o.remove()},500)}
-    o.onclick=close;setTimeout(close,4000);
-  }
+  function show(who){window.hubGreetShow(who,part(new Date()),10100)}
   function check(){
     try{
       if(document.hidden||document.body.classList.contains("locked"))return;
       if(typeof S==="undefined"||!S.profLoaded||typeof myRole!=="function")return;
       var r=myRole();if(!r)return;
       try{localStorage.setItem("hubGreetWho",r==="daddy"?"Daddy":"Mummy");var pa=PF(BABY_ID).avatar;if(pa&&!localStorage.getItem("hubGreetAv")&&typeof getMedia==="function")getMedia(pa).then(function(d){if(d&&d.data&&d.data.length<400000)try{localStorage.setItem("hubGreetAv",d.data)}catch(e){}})}catch(e){}
+      try{if(localStorage.getItem("hubGreetDemo")!=="photo1"){localStorage.setItem("hubGreetDemo","photo1");localStorage.setItem("hubGreet",keyOf(new Date()));show(r==="daddy"?"Daddy":"Mummy");return}}catch(e){}
       var k=keyOf(new Date()),last=null;try{last=localStorage.getItem("hubGreet")}catch(e){}
       if(last===k)return;
       try{localStorage.setItem("hubGreet",k)}catch(e){return}
