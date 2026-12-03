@@ -1012,7 +1012,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">3 Dec 2026 · 11:05</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">3 Dec 2026 · 11:15</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -6572,8 +6572,14 @@ function openViewer(url,who,text,gal,gi,ctx){
     var fbt=h("div");fbt.id="pvfb";PV.appendChild(fbt);
     [ftr,fbt].forEach(function(el){el.addEventListener("pointerdown",function(e){e.stopPropagation()});el.addEventListener("pointerup",function(e){e.stopPropagation();if(el===fbt){var mnu=document.getElementById("pvmenu");if(mnu)mnu.remove()}})});
     PV._fbPaint=function(){
-      var cx=PV._ctx;fbt.textContent="";if(!cx||!cx.post)return;var p=cx.post,multi=PV._g&&PV._g.length>1,pid=multi?p.id+"__p"+PV._i:p.id;
-      var q={id:pid,by:p.by,ts:p.ts,text:p.text,mid:(PV._g||[])[PV._i]||p.mid,tags:p.tags};
+      var cx=PV._ctx;fbt.textContent="";if(!cx)return;
+      /* the Photos page passes one entry per photo: {post, pi} for timeline photos, {msg} for chat photos */
+      var it=cx.items?cx.items[PV._i]:{post:cx.post,pi:(PV._g&&PV._g.length>1)?PV._i:-1};
+      ftag.hidden=true;
+      if(!it)return;
+      if(!it.post){if(it.msg){fbt.appendChild(h("div","pvfn",pname(it.msg.by)));fbt.appendChild(h("div","pvft",ago(it.msg.ts)+" · 💬 Chat"));if(it.msg.text){var mt=h("div","pvfx");mt.textContent=it.msg.text;fbt.appendChild(mt)}}return}
+      var p=it.post,pid=it.pi>=0?p.id+"__p"+it.pi:p.id;
+      var q={id:pid,by:p.by,ts:p.ts,text:p.text,mid:(PV._g||[])[PV._i]||p.mid,tags:p.tags};PV._cur=p;
       var nm=h("div","pvfn",pname(p.by));fbt.appendChild(nm);fbt.appendChild(h("div","pvft",ago(p.ts)+" · 👪"));
       if(p.text){var tx=h("div","pvfx"+(PV._capOpen?" open":""));tx.textContent=p.text;tx.onclick=function(){PV._capOpen=!PV._capOpen;tx.classList.toggle("open",PV._capOpen)};fbt.appendChild(tx)}
       var bar=h("div","pvfa"),lk=h("button"),cm=h("button"),sh=h("button");lk.type=cm.type=sh.type="button";
@@ -6585,10 +6591,10 @@ function openViewer(url,who,text,gal,gi,ctx){
       bar.appendChild(lk);bar.appendChild(cm);bar.appendChild(sh);var ty={};lks.forEach(function(l){ty[l.type||"like"]=1});bar.appendChild(h("span","pvfr",Object.keys(ty).slice(0,3).map(function(t){return rdef(t)[1]}).join("")));fbt.appendChild(bar);
       ftag.hidden=!(p.tags&&p.tags.length);
     };
-    ftag.onclick=function(){var p=PV._ctx&&PV._ctx.post;if(!p)return;note("Tagged: "+(p.tags||[]).map(function(u){return pname(u)}).join(", "));setTimeout(function(){note("")},2500)};
+    ftag.onclick=function(){var p=PV._cur||(PV._ctx&&PV._ctx.post);if(!p)return;note("Tagged: "+(p.tags||[]).map(function(u){return pname(u)}).join(", "));setTimeout(function(){note("")},2500)};
     fmore.onclick=function(){
       var old=document.getElementById("pvmenu");if(old){old.remove();return}
-      var m=h("div");m.id="pvmenu";var p=PV._ctx&&PV._ctx.post;
+      var m=h("div");m.id="pvmenu";var p=PV._cur||(PV._ctx&&PV._ctx.post);
       var it=function(t,fn){var b=h("button",null,t);b.type="button";b.onclick=function(e){e.stopPropagation();m.remove();fn()};m.appendChild(b)};
       it("⬇️  Save photo",function(){fetch(im.src).then(function(r){return r.blob()}).then(function(b){saveFile("photo.jpg",b,b.type||"image/jpeg")}).catch(function(){})});
       if(p)it("↗️  Share post",function(){sharePost(p)});
@@ -6654,8 +6660,8 @@ function openViewer(url,who,text,gal,gi,ctx){
   PV._reset();cp2.textContent="";
   if(who||text){if(who)cp2.appendChild(h("b",null,who));if(text)cp2.appendChild(document.createTextNode(text))}
   cp2.hidden=!(who||text);
-  PV._ctx=ctx||null;PV.classList.toggle("fb",!!(ctx&&ctx.post));
-  var xb=PV.querySelector("#pvx");if(xb)xb.innerHTML=(ctx&&ctx.post)?'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>':'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  PV._ctx=ctx||null;PV._cur=null;PV.classList.toggle("fb",!!(ctx&&(ctx.post||ctx.items)));
+  var xb=PV.querySelector("#pvx");if(xb)xb.innerHTML=(ctx&&(ctx.post||ctx.items))?'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>':'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   PV._g=(gal&&gal.length>1)?gal:null;PV._i=gi||0;PV._ct();im2.style.opacity="1";im2.style.transform="";if(PV._g)[PV._i-1,PV._i+1].forEach(function(k){if(PV._g[k])getMedia(PV._g[k])});
   im2.src=url;PV.classList.remove("ui");PV.hidden=false;
 }
@@ -9308,7 +9314,7 @@ async function start(session){
       var g=h("div","mgrid");
       photos.forEach(function(x){
         var im=h("img");im.alt="Photo";
-        im._load=function(){getMedia(x.mid).then(function(d){if(d&&d.data){im.src=d.data;im.onclick=function(){var inf=photoInfo(x);openViewer(d.data,inf[0],inf[1])}}})};
+        im._load=function(){getMedia(x.mid).then(function(d){if(d&&d.data){im.src=d.data;im.onclick=function(){var inf=photoInfo(x),k=photos.indexOf(x);openViewer(d.data,inf[0],inf[1],photos.map(function(y){return y.mid}),k,{items:photos.map(function(y){if(y.post){var all=[y.post.mid].concat((y.post.more||[]).map(function(q){return q.mid}));return {post:y.post,pi:all.length>1?all.indexOf(y.mid):-1}}return {msg:y.msg}})})}}})};
         g.appendChild(im);if(io)io.observe(im);else im._load();
       });
       box.appendChild(g);
