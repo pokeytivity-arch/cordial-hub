@@ -1012,7 +1012,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">3 Dec 2026 · 10:55</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">3 Dec 2026 · 11:05</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -6599,7 +6599,31 @@ function openViewer(url,who,text,gal,gi,ctx){
     function ap(){im.style.transform="translate("+tx+"px,"+ty+"px) scale("+sc+")"}
     function reset(){sc=1;tx=0;ty=0;im.style.transform="";im.style.transformOrigin="center center"}
     PV._reset=reset;
-    function go(dl){var g=PV._g;if(!g||g.length<2)return;var n=PV._i+dl;if(n<0||n>=g.length)return;PV._i=n;PV._ct();getMedia(g[n]).then(function(d){if(d&&d.data&&PV._i===n){im.style.transition="none";im.style.opacity="0";im.src=d.data;setTimeout(function(){im.style.transition="opacity .18s";im.style.opacity="1"},30)}})}
+    /* smooth swipe: the photo follows your finger, then slides out while the next one slides in (no blink) */
+    var sliding=false;
+    function slideBack(){im.style.transition="transform .2s ease-out";im.style.transform="";setTimeout(function(){im.style.transition=""},210)}
+    function go(dl,fromX){var g=PV._g;if(!g||g.length<2||sliding)return;var n=PV._i+dl;if(n<0||n>=g.length){slideBack();return}
+      sliding=true;var W=window.innerWidth;
+      getMedia(g[n]).then(function(d){
+        if(!d||!d.data){sliding=false;slideBack();return}
+        var gh=im.cloneNode();gh.removeAttribute("id");gh.src=d.data;gh.style.cssText=im.style.cssText;gh.style.position="absolute";gh.style.transition="none";gh.style.transform="translateX("+(dl*W+(fromX||0))+"px)";gh.style.pointerEvents="none";
+        PV.insertBefore(gh,im.nextSibling);
+        var go2=function(){
+          requestAnimationFrame(function(){
+            im.style.transition=gh.style.transition="transform .24s cubic-bezier(.2,.8,.2,1)";
+            im.style.transform="translateX("+(-dl*W)+"px)";gh.style.transform="translateX(0px)";
+            setTimeout(function(){
+              im.style.transition="none";im.src=d.data;
+              var done=function(){im.style.transform="";im.style.opacity="1";requestAnimationFrame(function(){gh.remove();im.style.transition="";sliding=false})};
+              if(im.decode)im.decode().then(done,done);else done();
+              PV._i=n;PV._ct();
+              [n-1,n+1].forEach(function(k){if(g[k])getMedia(g[k])});
+            },250);
+          });
+        };
+        if(gh.decode)gh.decode().then(go2,go2);else go2();
+      }).catch(function(){sliding=false;slideBack()});
+    }
     PV._go=go;PV._ct=function(){var g=PV._g,fb=PV.classList.contains("fb");ct.textContent=g&&g.length>1?(PV._i+1)+(fb?" of ":" / ")+g.length:"";ct.hidden=!(g&&g.length>1);if(PV._fbPaint)PV._fbPaint()};
     function close(){PV._g=null;PV._ctx=null;PV._capOpen=false;PV.hidden=true;im.removeAttribute("src");PV.classList.remove("ui");PV.classList.remove("fb");var mm=document.getElementById("pvmenu");if(mm)mm.remove()}
     PV._close=close;x.onclick=close;
@@ -6609,11 +6633,11 @@ function openViewer(url,who,text,gal,gi,ctx){
       var q=pts[e.pointerId];if(!q)return;var n=Object.keys(pts).length;
       if(n===2){q.x=e.clientX;q.y=e.clientY;sc=Math.min(5,Math.max(1,s0*dist()/d0));if(sc===1){tx=0;ty=0}moved=9;ap();return}
       var dx=e.clientX-q.x,dy=e.clientY-q.y;q.x=e.clientX;q.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
-      if(sc>1){tx+=dx;ty+=dy;ap()}
+      if(sc>1){tx+=dx;ty+=dy;ap()}else if(PV._g&&PV._g.length>1&&!sliding&&Math.abs(e.clientX-q.sx)>Math.abs(e.clientY-q.sy)){var ex=e.clientX-q.sx,at=PV._i+(ex<0?1:-1);if(at<0||at>=PV._g.length)ex=ex/3;im.style.transition="none";im.style.transform="translateX("+ex+"px)"}
     });
     function up(e){
       var had=pts[e.pointerId];delete pts[e.pointerId];if(!had)return;
-      if(Object.keys(pts).length===0&&sc===1&&PV._g&&PV._g.length>1){var sdx=had.x-had.sx,sdy=had.y-had.sy;if(Math.abs(sdx)>45&&Math.abs(sdx)>Math.abs(sdy)*1.3){go(sdx<0?1:-1);last=0;return}}
+      if(Object.keys(pts).length===0&&sc===1&&PV._g&&PV._g.length>1){var sdx=had.x-had.sx,sdy=had.y-had.sy;if(Math.abs(sdx)>45&&Math.abs(sdx)>Math.abs(sdy)*1.3){go(sdx<0?1:-1,sdx);last=0;return}else if(Math.abs(sdx)>8)slideBack()}
       /* a tap on the photo first closes the ••• menu or the opened caption, if either is showing */
       if(Object.keys(pts).length===0&&moved<8&&e.target!==x){var mnu=document.getElementById("pvmenu");if(mnu){mnu.remove();last=0;return}if(PV._capOpen){PV._capOpen=false;var cx2=PV.querySelector("#pvfb .pvfx");if(cx2)cx2.classList.remove("open");last=0;return}}
       if(Object.keys(pts).length===0&&moved<8&&e.target!==x){
@@ -6632,7 +6656,7 @@ function openViewer(url,who,text,gal,gi,ctx){
   cp2.hidden=!(who||text);
   PV._ctx=ctx||null;PV.classList.toggle("fb",!!(ctx&&ctx.post));
   var xb=PV.querySelector("#pvx");if(xb)xb.innerHTML=(ctx&&ctx.post)?'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>':'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-  PV._g=(gal&&gal.length>1)?gal:null;PV._i=gi||0;PV._ct();im2.style.opacity="1";
+  PV._g=(gal&&gal.length>1)?gal:null;PV._i=gi||0;PV._ct();im2.style.opacity="1";im2.style.transform="";if(PV._g)[PV._i-1,PV._i+1].forEach(function(k){if(PV._g[k])getMedia(PV._g[k])});
   im2.src=url;PV.classList.remove("ui");PV.hidden=false;
 }
 function loadLib(src){
