@@ -986,7 +986,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">2 Dec 2026 · 13:10</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">3 Dec 2026 · 10:20</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -5659,8 +5659,22 @@ window.pushSubscribe=async function(){
   },3000);
 })();
 try{if(location.search.indexOf("ring=")>=0)history.replaceState(null,"",location.pathname)}catch(e){}
-function openFromUrl(u){try{var yt=String(u||"").match(/[?&]yt=([\w-]+)/);if(yt&&window.ytOpen)ytOpen(yt[1]);var m=String(u||"").match(/[?&]chat=([\w-]+)/);if(m&&window.waOpenChat)waOpenChat(m[1]);var g=String(u||"").match(/[?&]goto=(\w+)/);if(g&&g[1]==="janet"){showTab("people");setTimeout(openJanetJournal,600)}else if(g&&g[1]==="chk"){showTab("todo");TDT="chk";tdTabs()}else if(g&&g[1]==="todo"){var tk=String(u||"").match(/[?&]task=([\w-]+)/);window.__todoFocus=tk?tk[1]:null;showTab("todo");TDT="tasks";tdTabs();try{renderTodos()}catch(x){}}else if(g&&typeof showTab==="function")showTab(g[1])}catch(e){}}
-try{if(location.search.indexOf("chat=")>=0||location.search.indexOf("goto=")>=0||location.search.indexOf("yt=")>=0){var cu=location.search;setTimeout(function(){openFromUrl(cu);try{history.replaceState(null,"",location.pathname)}catch(e){}},3500)}}catch(e){}
+/* a parent tagged in a post (or @named in a comment) gets a notification on their phone */
+window.hubTagPush=function(coll,id,d){
+  if(!d||!sb||OBS)return;
+  var to=[],nm=function(u){var m=(MEMBERS||[]).filter(function(x){return x.user_id===u})[0];return m?(m.name||""):""};
+  if(coll==="posts")to=(d.tags||[]).slice();
+  else{var tx=" "+String(d.text||"").toLowerCase();(MEMBERS||[]).forEach(function(m){var f=String(m.name||"").trim().split(/\s+/)[0].toLowerCase();if(f&&tx.indexOf("@"+f)>=0)to.push(m.user_id)})}
+  to=to.filter(function(u,i,a){return u&&u!==myId&&a.indexOf(u)===i});if(!to.length)return;
+  var who=d.by===BABY_ID?"Janet":(nm(myId).split(" ")[0]||"Someone");
+  var text=String(d.text||"").replace(/\s+/g," ").trim();if(text.length>120)text=text.slice(0,117)+"…";
+  var title=coll==="posts"?(d.by===BABY_ID?"🏷️ Janet tagged you in a post":"🏷️ "+who+" tagged you in a post"):"🏷️ "+who+" mentioned you in a comment";
+  var pid=coll==="posts"?id:(d.post||"");
+  sb.auth.getSession().then(function(ss){var tk=ss&&ss.data&&ss.data.session&&ss.data.session.access_token;if(!tk)return;
+    fetch("/api/push",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tk},body:JSON.stringify({kind:"tag",to:to,title:title,body:text||(d.mid?"📷 Photo":""),tag:pid})}).catch(function(){})}).catch(function(){});
+};
+function openFromUrl(u){try{var pp=String(u||"").match(/[?&]post=([\w-]+)/);if(pp&&typeof showTab==="function"){showTab("feed");var tries=0,fnd=function(){var el=document.querySelector('[data-post="'+pp[1]+'"]');if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.style.boxShadow="0 0 0 3px #1877f2";setTimeout(function(){el.style.boxShadow=""},2500)}else if(++tries<12)setTimeout(fnd,500)};setTimeout(fnd,400)}var yt=String(u||"").match(/[?&]yt=([\w-]+)/);if(yt&&window.ytOpen)ytOpen(yt[1]);var m=String(u||"").match(/[?&]chat=([\w-]+)/);if(m&&window.waOpenChat)waOpenChat(m[1]);var g=String(u||"").match(/[?&]goto=(\w+)/);if(g&&g[1]==="janet"){showTab("people");setTimeout(openJanetJournal,600)}else if(g&&g[1]==="chk"){showTab("todo");TDT="chk";tdTabs()}else if(g&&g[1]==="todo"){var tk=String(u||"").match(/[?&]task=([\w-]+)/);window.__todoFocus=tk?tk[1]:null;showTab("todo");TDT="tasks";tdTabs();try{renderTodos()}catch(x){}}else if(g&&typeof showTab==="function")showTab(g[1])}catch(e){}}
+try{if(location.search.indexOf("post=")>=0||location.search.indexOf("chat=")>=0||location.search.indexOf("goto=")>=0||location.search.indexOf("yt=")>=0){var cu=location.search;setTimeout(function(){openFromUrl(cu);try{history.replaceState(null,"",location.pathname)}catch(e){}},3500)}}catch(e){}
 try{if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.type==="open")openFromUrl(e.data.url)})}catch(e){}
 function previewText(m){
   switch(m.kind){
@@ -7013,7 +7027,7 @@ function photoGrid(list,who,text){
   return g;
 }
 function buildPost(p,ps){
-  var c=h("div","card post"),hd=h("div","phead"),who=pname(p.by,ps);
+  var c=h("div","card post"),hd=h("div","phead"),who=pname(p.by,ps);c.dataset.post=p.id;
   hd.appendChild(avatarEl(p.by,"pav",who));
   var hw=h("div");hw.style.flex="1";var wn=h("button","pwho linkish",who);wn.type="button";wn.onclick=function(){openProfile(p.by)};var vb=vbadge(p.by,false);if(vb)wn.appendChild(vb);hw.appendChild(wn);hw.appendChild(h("div","meta",(p.pinned?"📌 Pinned to profile · ":"")+ago(p.ts)+(p.ai?" · AI agent, written by Cordial":"")+(p.edited?" · Edited":"")));
   if(p.tags&&p.tags.length){wn.parentNode&&0;var tg=h("span","ptags"," — with ");p.tags.forEach(function(i,ix){if(ix)tg.appendChild(document.createTextNode(", "));var ln=h("a",null,i===myId?"you":memberName(i));ln.href="#";ln.style.cssText="color:inherit;font-weight:600;text-decoration:underline;cursor:pointer";ln.onclick=function(ev){ev.preventDefault();ev.stopPropagation();openProfile(i)};tg.appendChild(ln)});tg.style.cssText="display:block;font-size:.9rem";wn.insertAdjacentElement("afterend",tg)}
@@ -7829,7 +7843,7 @@ function mkDb(sb){
           return {docs:rows.map(function(x){return {id:x.id,exists:true,data:function(){return clone(x.data)}}}),size:rows.length};
         });
       },
-      add:function(obj){return gated(c,obj,true).then(function(o2){var id=rid();return docRef(c,id).set(o2).then(function(){return {id:id}})})},
+      add:function(obj){return gated(c,obj,true).then(function(o2){var id=rid();return docRef(c,id).set(o2).then(function(){try{if((c==="posts"||c==="pcomments")&&window.hubTagPush)hubTagPush(c,id,o2)}catch(e){}return {id:id}})})},
       doc:function(id){return docRef(c,id||rid())}
     };
     return o;
