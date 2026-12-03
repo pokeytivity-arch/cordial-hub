@@ -922,6 +922,17 @@ body.locked.booting .gcard::after{content:"";display:block;width:28px;height:28p
   html[data-look] #fbnav{max-width:560px;margin:0 auto}
   #sheet{max-width:640px;margin:0 auto}
 }
+#pps{position:fixed;inset:0;z-index:60;background:var(--card,#fff);display:flex;flex-direction:column}
+#pps .pps-top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;border-bottom:1px solid var(--line);position:relative}
+#pps .pps-top b{position:absolute;left:0;right:0;text-align:center;font-size:1.1rem;pointer-events:none}
+#pps .pps-bk{width:44px;height:44px;border:0;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;border-radius:50%}
+#pps .pps-sc{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
+#pps .pps-hd{display:flex;gap:10px;align-items:center;padding:12px 14px 4px}#pps .pps-av{width:44px;height:44px;flex:none}
+#pps .pps-tx{padding:6px 14px 4px;white-space:pre-wrap;word-wrap:break-word}
+#pps .pps-bar{display:flex;align-items:center;gap:26px;padding:10px 16px 12px;border-bottom:6px solid var(--bg,#e4e6eb)}
+#pps .pps-a{display:flex;align-items:center;gap:6px;background:none;border:0;padding:4px 0;color:var(--ink);font:inherit;font-weight:600}
+#pps .pps-ic{margin-left:auto;font-size:1.05rem;letter-spacing:-3px}
+#pps .pps-ph img{display:block;width:100%;height:auto;background:rgba(127,127,127,.15);margin:0;border-radius:0}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -986,7 +997,7 @@ window.hubUnboot=function(){document.body.classList.remove("booting")};</script>
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">3 Dec 2026 · 10:20</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">3 Dec 2026 · 10:30</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -7014,14 +7025,53 @@ function evIcs(e){
   L.push("SUMMARY:"+String(e.title).replace(/[,;\n]/g," "),"END:VEVENT","END:VCALENDAR");
   var a=document.createElement("a");a.href="data:text/calendar;charset=utf-8,"+encodeURIComponent(L.join("\r\n"));a.download="event.ics";document.body.appendChild(a);a.click();a.remove();
 }
-function photoGrid(list,who,text){
+/* Facebook-style: opening a post with several photos shows each photo with its own Like, Comment and Share */
+var PPS=null;
+function openPostPhotos(p,start){
+  if(PPS){PPS.remove();clearInterval(PPS._iv)}
+  var photos=[{mid:p.mid,w:p.w,h:p.h}].concat(p.more||[]);
+  var ov=h("div");ov.id="pps";PPS=ov;
+  var top=h("div","pps-top"),bk=h("button","pps-bk");bk.type="button";bk.setAttribute("aria-label","Back");bk.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+  var nm=pname(p.by);top.appendChild(bk);top.appendChild(h("b",null,p.by===myId?"Your post":(String(nm).split(" ")[0]||"")+"’s post"));ov.appendChild(top);
+  var sc=h("div","pps-sc");ov.appendChild(sc);
+  var head=h("div","pps-hd");var av=avatarEl(p.by,"pav",nm);head.appendChild(av);var hn=h("div");hn.appendChild(h("b",null,nm));hn.appendChild(h("div","meta",ago(p.ts)));head.appendChild(hn);sc.appendChild(head);
+  if(p.text){var tx=h("div","pps-tx");mfill(tx,p.text,p.tags);sc.appendChild(tx)}
+  var bars=[];
+  function bar(q,isPost){
+    var b=h("div","pps-bar"),lk=h("button","pps-a"),cm=h("button","pps-a"),sh=h("button","pps-a");lk.type=cm.type=sh.type="button";
+    lk.onclick=function(){addReact(q,"like",lk);floatEmoji(lk,"👍");paint()};cm.onclick=function(){openComments(q)};sh.onclick=function(){sharePost(isPost?p:p)};
+    b.appendChild(lk);b.appendChild(cm);b.appendChild(sh);
+    var ic=h("span","pps-ic");b.appendChild(ic);
+    function paint(){var lks=S.plikes.filter(function(l){return l.post===q.id}),n=lks.reduce(function(a,l){return a+(l.n||1)},0),mine=lks.some(function(l){return l.by===myId});
+      var c=S.pcom.filter(function(x){return x.post===q.id}).length;
+      lk.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="'+(mine?"#1877f2":"none")+'" stroke="'+(mine?"#1877f2":"currentColor")+'" stroke-width="1.8" stroke-linejoin="round"><path d="M7 10v11H3V10h4zm0 0l4-7c1.7 0 2.6 1.2 2.3 2.9L12.7 10H19a2 2 0 0 1 2 2.3l-1.3 7A2 2 0 0 1 17.7 21H7"/></svg>'+(n?"<span>"+n+"</span>":"");
+      cm.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3c5 0 9 3.6 9 8s-4 8-9 8c-1.3 0-2.6-.2-3.7-.7L3 20l1.4-4A7.6 7.6 0 0 1 3 11c0-4.4 4-8 9-8z"/></svg>'+(c?"<span>"+c+"</span>":"");
+      sh.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 5l7 7-7 7v-4c-6 0-9 2-11 5 1-6 4-10 11-11V5z"/></svg>';
+      var ty={};lks.forEach(function(l){ty[l.type||"like"]=1});ic.textContent=Object.keys(ty).slice(0,3).map(function(t){return rdef(t)[1]}).join("")}
+    paint();bars.push(paint);return b}
+  sc.appendChild(bar(p,true));
+  var els=[];
+  photos.forEach(function(ph,i){
+    var wrap=h("div","pps-ph"),im=h("img");im.alt="Photo "+(i+1);if(ph.w>0&&ph.h>0)im.style.aspectRatio=ph.w+" / "+ph.h;
+    getMedia(ph.mid).then(function(d){if(d&&d.data){im.src=d.data;im.onclick=function(){openViewer(d.data,nm,p.text,photos.map(function(y){return y.mid}),i)}}}).catch(function(){});
+    wrap.appendChild(im);sc.appendChild(wrap);
+    sc.appendChild(bar({id:p.id+"__p"+i,by:p.by,ts:p.ts,text:p.text,mid:ph.mid,tags:p.tags},false));els.push(wrap);
+  });
+  function close(){clearInterval(ov._iv);ov.remove();if(PPS===ov)PPS=null}
+  bk.onclick=close;
+  ov._iv=setInterval(function(){if(!document.body.contains(ov))return clearInterval(ov._iv);bars.forEach(function(f){try{f()}catch(e){}})},1200);
+  document.body.appendChild(ov);
+  if(start>0&&els[start])setTimeout(function(){sc.scrollTop=els[start].offsetTop-60},60);
+}
+window.openPostPhotos=openPostPhotos;
+function photoGrid(list,who,text,post){
   var n=list.length,g=h("div","pgrid");
   g.style.cssText="display:grid;gap:2px;grid-template-columns:1fr 1fr;"+(n===2?"aspect-ratio:4/3;":"aspect-ratio:1/1.05;")+"margin:0;overflow:hidden;background:var(--line,#ddd)";
   if(n>=3)g.style.gridTemplateRows="1fr 1fr";
   list.slice(0,3).forEach(function(x,i){
     var cell=h("div");cell.style.cssText="position:relative;overflow:hidden;min-height:0;min-width:0"+(n>=3&&i===0?";grid-row:1 / span 2":"");
     var im=h("img");im.alt="Photo";im.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;margin:0;border-radius:0;cursor:pointer;background:rgba(127,127,127,.2)";
-    im._load=function(){getMedia(x.mid).then(function(d){if(d&&d.data){im.src=d.data;im.onclick=function(){openViewer(d.data,who,text,list.map(function(y){return y.mid}),i)}}else im.alt="Photo unavailable"}).catch(function(){im.alt="Photo unavailable"})};
+    im._load=function(){getMedia(x.mid).then(function(d){if(d&&d.data){im.src=d.data;im.onclick=function(){if(post&&window.openPostPhotos)openPostPhotos(post,i);else openViewer(d.data,who,text,list.map(function(y){return y.mid}),i)}}else im.alt="Photo unavailable"}).catch(function(){im.alt="Photo unavailable"})};
     cell.appendChild(im);if(i===2&&n>3){var mo=h("div",null,"+"+(n-3));mo.style.cssText="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);color:#fff;font-size:1.8rem;font-weight:700;pointer-events:none";cell.appendChild(mo)}g.appendChild(cell);if(io)io.observe(im);else im._load();
   });
   return g;
@@ -7061,7 +7111,7 @@ function buildPost(p,ps){
     pd.onclick=function(){signed(p.doc.path).then(function(u){preview(Object.assign({},p.doc,{url:u}))}).catch(function(){note("That file isn’t available.")})};c.appendChild(pd);
   }
   if(p.mid){
-    if((p.more||[]).length){c.appendChild(photoGrid([{mid:p.mid}].concat(p.more),who,p.text))}
+    if((p.more||[]).length){c.appendChild(photoGrid([{mid:p.mid}].concat(p.more),who,p.text,p))}
     else{
     var img=h("img","pimg");img.alt="Photo";if(p.w>0&&p.h>0)img.style.aspectRatio=p.w+" / "+p.h;
     img._load=function(){getMedia(p.mid).then(function(d){if(d&&d.data){img.src=d.data;img.onclick=function(){openViewer(d.data,who,p.text)}}else img.alt="Photo unavailable"})};
@@ -7209,7 +7259,9 @@ function openComments(p){
 function closeComments(){CS.post=null;var o=$("#csh");if(o)o.hidden=true}
 function renderCS(toEnd){
   if(!CS.post)return;
-  var p=S.posts.filter(function(x){return x.id===CS.post})[0];if(!p){closeComments();return}
+  var bid=String(CS.post).split("__p")[0],pix=String(CS.post).indexOf("__p")>0?+String(CS.post).split("__p")[1]:-1;
+  var p=S.posts.filter(function(x){return x.id===bid})[0];if(!p){closeComments();return}
+  if(pix>=0){var phs=[{mid:p.mid}].concat(p.more||[]);p=Object.assign({},p,{id:CS.post,mid:(phs[pix]||{}).mid||p.mid,more:[]})}
   var L=$("#clist"),atEnd=toEnd||L.scrollHeight-L.scrollTop-L.clientHeight<60;
   var cms=S.pcom.filter(function(x){return x.post===p.id}).sort(function(a,b){return a.ts-b.ts}),ids=[];
   cms.concat([p]).forEach(function(x){if(x.by&&ids.indexOf(x.by)<0)ids.push(x.by)});
@@ -9031,9 +9083,9 @@ async function start(session){
   function events(){
     var E=[],posts={};S.posts.forEach(function(p){posts[p.id]=p});
     var agg={};
-    S.plikes.forEach(function(l){var p=posts[l.post];if(p&&myId&&p.by===myId&&l.by!==myId){var k=l.by+"|"+l.post,a=agg[k];if(!a)agg[k]={ts:l.ts,k:"react",by:l.by,post:l.post,type:l.type,n:l.n||1};else{a.n+=l.n||1;if(l.ts>a.ts){a.ts=l.ts;a.type=l.type}}}});
+    S.plikes.forEach(function(l){var p=posts[String(l.post).split("__p")[0]];if(p&&myId&&p.by===myId&&l.by!==myId){var k=l.by+"|"+l.post,a=agg[k];if(!a)agg[k]={ts:l.ts,k:"react",by:l.by,post:l.post,type:l.type,n:l.n||1};else{a.n+=l.n||1;if(l.ts>a.ts){a.ts=l.ts;a.type=l.type}}}});
     Object.keys(agg).forEach(function(k){E.push(agg[k])});
-    S.pcom.forEach(function(c){var p=posts[c.post];if(p&&myId&&p.by===myId&&c.by!==myId)E.push({ts:c.ts,k:"comment",by:c.by,post:c.post,text:c.text||"📷 Photo"});
+    S.pcom.forEach(function(c){var p=posts[String(c.post).split("__p")[0]];if(p&&myId&&p.by===myId&&c.by!==myId)E.push({ts:c.ts,k:"comment",by:c.by,post:c.post,text:c.text||"📷 Photo"});
       else if(p&&myId&&c.parent&&c.by!==myId){var pc=S.pcom.filter(function(y){return y.id===c.parent})[0];if(pc&&pc.by===myId)E.push({ts:c.ts,k:"comment",by:c.by,post:c.post,text:"↩ replied to your comment: "+(c.text||"📷 Photo")})}});
     S.posts.forEach(function(p){if(p.by===myId)return;if(p.tags&&p.tags.indexOf(myId)>=0)E.push({ts:p.ts,k:"tag",by:p.by,post:p.id,text:p.text||"a post"});else E.push({ts:p.ts,k:"post",by:p.by,post:p.id,text:p.text||(p.ev?"an event: "+p.ev.title:p.doc?"shared a document":"shared a photo")})});
     /* chats stay in Messages; only meeting summaries from Cordial show here */
