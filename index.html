@@ -1028,7 +1028,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">3 Dec 2026 · 11:55</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">3 Dec 2026 · 12:00</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -1295,7 +1295,7 @@ window.hubGreetShow=function(who,pt,z){
     <p><a class="go" id="cjoin" href="#">Join call</a> <button class="quiet" id="cend">Mark call as ended</button></p>
   </div>
   <div class="card" id="zjanet">
-    <h2>Janet Onyemachi Chuku</h2>
+    <h2>Janet Hembafan Onyemachi Chuku</h2>
     <div class="zrow">
       <a class="zphone" id="zphone" href="https://us06web.zoom.us/j/81051139171?pwd=JXEuVJy2WoefoMiakLSYBJRh7TLeDC.1" aria-label="Call on Zoom"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="#fff" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg></a>
       <div><div id="znext" style="font-weight:600">Zoom call</div><div class="meta" id="zwhen"></div>
@@ -4965,7 +4965,7 @@ function openJanetJournal(){
 }
 setTimeout(janetQueue,8000);setInterval(janetQueue,300000);
 /* Janet: an AI-driven account. No login, no email. Cordial writes her posts. Her own real account is reserved until she is 12. */
-var BABY_ID="baby_janet",BABY={name:"Janet Onyemachi Chuku",dob:"2024-08-22",unlock:"2036-08-22"};PROF[BABY_ID]=BABY.name;
+var BABY_ID="baby_janet",BABY={name:"Janet Hembafan Onyemachi Chuku",dob:"2024-08-22",unlock:"2036-08-22"};PROF[BABY_ID]=BABY.name;
 function babyAge(){var d=new Date(BABY.dob+"T00:00:00"),n=new Date(),m=(n.getFullYear()-d.getFullYear())*12+n.getMonth()-d.getMonth();if(n.getDate()<d.getDate())m--;var y=Math.floor(m/12),r=m%12,a=[];if(y)a.push(y+" year"+(y>1?"s":""));if(r||!y)a.push(r+" month"+(r===1?"":"s"));return a.join(" ")}
 function babyUnlocked(){return Date.now()>=new Date(BABY.unlock+"T00:00:00").getTime()}
 /* Janet can post any time and about 6 to 8 times a month: never more than 2 in 7 days, never more than 8 in a month, and at least 3 days apart */
@@ -6543,7 +6543,7 @@ function renderZoomCard(){
   $("#zwhen").textContent=nx?"Next: "+nx.toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"})+" at "+nx.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"No call days set";
   var st=nx||new Date(),en=new Date(st.getTime()+1800*1000);
   var days=pl.days.map(function(n){return["SU","MO","TU","WE","TH","FR","SA"][n]}).join(",");
-  $("#zgcal").href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Call: Janet Onyemachi Chuku")+"&dates="+zStamp(st)+"/"+zStamp(en)+(days?"&recur="+encodeURIComponent("RRULE:FREQ=WEEKLY;BYDAY="+days):"")+"&details="+encodeURIComponent("Zoom: "+ZURL)+"&location="+encodeURIComponent(ZURL);
+  $("#zgcal").href="https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Call: Janet Hembafan Onyemachi Chuku")+"&dates="+zStamp(st)+"/"+zStamp(en)+(days?"&recur="+encodeURIComponent("RRULE:FREQ=WEEKLY;BYDAY="+days):"")+"&details="+encodeURIComponent("Zoom: "+ZURL)+"&location="+encodeURIComponent(ZURL);
 }
 $("#zphone").onclick=function(e){e.preventDefault();openZoomInHub()};
 try{setInterval(function(){var n=zName();if(!n)return;document.querySelectorAll('a[href*="us06web.zoom.us/j/"]').forEach(function(a){if(a.href.indexOf("uname=")<0&&a.id!=="zgcal")a.href=zJoinUrl()})},3000)}catch(e){}
@@ -6553,7 +6553,7 @@ $("#zsave").onclick=function(){
 $("#zics").onclick=function(){
   var pl=zplan(),nx=zNext()||new Date(),en=new Date(nx.getTime()+1800*1000);
   var days=pl.days.map(function(n){return["SU","MO","TU","WE","TH","FR","SA"][n]}).join(",");
-  var t=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Cordial//EN","BEGIN:VEVENT","UID:janet-zoom-call@cordial","DTSTAMP:"+zStamp(new Date()),"DTSTART:"+zStamp(nx),"DTEND:"+zStamp(en),days?"RRULE:FREQ=WEEKLY;BYDAY="+days:"","SUMMARY:Call: Janet Onyemachi Chuku","DESCRIPTION:Zoom "+ZURL,"LOCATION:"+ZURL,"URL:"+ZURL,"BEGIN:VALARM","TRIGGER:-PT15M","ACTION:DISPLAY","DESCRIPTION:Zoom call in 15 minutes","END:VALARM","END:VEVENT","END:VCALENDAR"].filter(Boolean).join("\r\n");
+  var t=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Cordial//EN","BEGIN:VEVENT","UID:janet-zoom-call@cordial","DTSTAMP:"+zStamp(new Date()),"DTSTART:"+zStamp(nx),"DTEND:"+zStamp(en),days?"RRULE:FREQ=WEEKLY;BYDAY="+days:"","SUMMARY:Call: Janet Hembafan Onyemachi Chuku","DESCRIPTION:Zoom "+ZURL,"LOCATION:"+ZURL,"URL:"+ZURL,"BEGIN:VALARM","TRIGGER:-PT15M","ACTION:DISPLAY","DESCRIPTION:Zoom call in 15 minutes","END:VALARM","END:VEVENT","END:VCALENDAR"].filter(Boolean).join("\r\n");
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/calendar"}));a.download="janet-zoom-call.ics";document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500)};
 $("#cls").onclick=function(){
   var u=$("#cl").value.trim();if(!db)return;
@@ -8734,7 +8734,7 @@ function subscribeAll(){
   db.collection("highlights").limit(500).onSnapshot(function(s){S.hl=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});renderProf()},err);
   db.collection("meetingnotes").limit(300).onSnapshot(function(s){S.mnotes=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});renderMeet()},err);
   db.collection("notes").orderBy("ts","desc").limit(200).onSnapshot(function(s){S.notes=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});renderNotes()},err);
-  db.collection("kids").onSnapshot(function(s){S.kids=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});if(isOwner&&READY&&!S.kids.some(function(k){return k.id==="baby"}))db.doc("kids/baby").set({name:"Janet Onyemachi Chuku",permanent:true,school:"",medical:"",contacts:"",ts:Date.now()}).catch(function(){})},err);
+  db.collection("kids").onSnapshot(function(s){S.kids=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});/* her full name changed to Janet Hembafan Onyemachi Chuku (3 Dec 2026) */if(canWrite&&READY){var kb=S.kids.filter(function(k){return k.id==="baby"})[0];if(kb&&kb.name==="Janet Onyemachi Chuku")db.doc("kids/baby").update({name:"Janet Hembafan Onyemachi Chuku"}).catch(function(){})}if(isOwner&&READY&&!S.kids.some(function(k){return k.id==="baby"}))db.doc("kids/baby").set({name:"Janet Hembafan Onyemachi Chuku",permanent:true,school:"",medical:"",contacts:"",ts:Date.now()}).catch(function(){})},err);
   db.collection("messages").orderBy("ts","desc").limit(1500).onSnapshot(function(s){S.allmsgs=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})}).reverse();S.msgs=S.allmsgs.filter(function(m){return !m.chat});
     var mxi=0;S.allmsgs.forEach(function(m){if(m.by!==myId&&m.kind!=="sys"&&m.ts>mxi)mxi=m.ts});
     if(S._inTs!=null&&mxi>S._inTs)hubSound("msg");S._inTs=Math.max(S._inTs||0,mxi);renderMsgs();if(window.waRender)waRender()},err);
