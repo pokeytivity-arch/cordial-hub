@@ -1028,7 +1028,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">3 Dec 2026 · 11:30</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">3 Dec 2026 · 11:45</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -5297,6 +5297,8 @@ function mentionIds(text,list){
     if(ok&&out.indexOf(u.user_id)<0)out.push(u.user_id)});
   return out;
 }
+/* parents are shown as "Daddy" and "Mummy" in tags and mentions; tapping opens their profile */
+function parentLabel(id){try{var o=ownerM(),m=mumM();if(o&&o.user_id===id)return "Daddy";if(m&&m.user_id===id)return "Mummy"}catch(e){}return ""}
 function mentionFill(el,text,ids,link){
   linkFill(el,text,function(seg){mentionFill0(el,seg,ids,link)});
 }
@@ -5314,7 +5316,7 @@ function mentionFill0(el,text,ids,link){
     var st=m.index+m[1].length;if(st>last)el.appendChild(document.createTextNode(text.slice(last,st)));
     var mid0=map[m[2].slice(1).replace(/\s+/g," ").toLowerCase()],sp=document.createElement(link?"a":"span");
     /* a tag shows the person's full profile name in bold, without the @ */
-    var fn0="";try{fn0=memberName(mid0)}catch(e){}sp.textContent=(fn0&&fn0!=="Member")?fn0:m[2].slice(1);sp.style.cssText="font-weight:700;color:inherit"+(link?";cursor:pointer;text-decoration:none":"");
+    var fn0="";try{fn0=parentLabel(mid0)||memberName(mid0)}catch(e){}sp.textContent=(fn0&&fn0!=="Member")?fn0:m[2].slice(1);sp.style.cssText="font-weight:700;color:inherit"+(link?";cursor:pointer;text-decoration:none":"");
     if(link){(function(id){sp.href="#";sp.onclick=function(ev){ev.preventDefault();ev.stopPropagation();openProfile(id)}})(mid0)}
     el.appendChild(sp);last=st+m[2].length;
   }
@@ -6607,7 +6609,7 @@ function openViewer(url,who,text,gal,gi,ctx){
       bar.appendChild(lk);bar.appendChild(cm);bar.appendChild(sh);var ty={};lks.forEach(function(l){ty[l.type||"like"]=1});bar.appendChild(h("span","pvfr",Object.keys(ty).slice(0,3).map(function(t){return rdef(t)[1]}).join("")));fbt.appendChild(bar);
       ftag.hidden=!(p.tags&&p.tags.length);
     };
-    ftag.onclick=function(){var p=PV._cur||(PV._ctx&&PV._ctx.post);if(!p)return;note("Tagged: "+(p.tags||[]).map(function(u){return pname(u)}).join(", "));setTimeout(function(){note("")},2500)};
+    ftag.onclick=function(){var p=PV._cur||(PV._ctx&&PV._ctx.post);if(!p)return;note("Tagged: "+(p.tags||[]).map(function(u){return parentLabel(u)||pname(u)}).join(", "));setTimeout(function(){note("")},2500)};
     fmore.onclick=function(){
       var old=document.getElementById("pvmenu");if(old){old.remove();return}
       var m=h("div");m.id="pvmenu";var p=PV._cur||(PV._ctx&&PV._ctx.post);
@@ -7175,7 +7177,7 @@ function buildPost(p,ps){
   var c=h("div","card post"),hd=h("div","phead"),who=pname(p.by,ps);c.dataset.post=p.id;
   hd.appendChild(avatarEl(p.by,"pav",who));
   var hw=h("div");hw.style.flex="1";var wn=h("button","pwho linkish",who);wn.type="button";wn.onclick=function(){openProfile(p.by)};var vb=vbadge(p.by,false);if(vb)wn.appendChild(vb);hw.appendChild(wn);hw.appendChild(h("div","meta",(p.pinned?"📌 Pinned to profile · ":"")+ago(p.ts)+(p.ai?" · AI agent, written by Cordial":"")+(p.edited?" · Edited":"")));
-  if(p.tags&&p.tags.length){wn.parentNode&&0;var tg=h("span","ptags"," — with ");p.tags.forEach(function(i,ix){if(ix)tg.appendChild(document.createTextNode(", "));var ln=h("a",null,i===myId?"you":memberName(i));ln.href="#";ln.style.cssText="color:inherit;font-weight:600;text-decoration:underline;cursor:pointer";ln.onclick=function(ev){ev.preventDefault();ev.stopPropagation();openProfile(i)};tg.appendChild(ln)});tg.style.cssText="display:block;font-size:.9rem";wn.insertAdjacentElement("afterend",tg)}
+  if(p.tags&&p.tags.length){wn.parentNode&&0;var tg=h("span","ptags"," — with ");p.tags.forEach(function(i,ix){if(ix)tg.appendChild(document.createTextNode(", "));var ln=h("a",null,parentLabel(i)||(i===myId?"you":memberName(i)));ln.href="#";ln.style.cssText="color:inherit;font-weight:600;text-decoration:underline;cursor:pointer";ln.onclick=function(ev){ev.preventDefault();ev.stopPropagation();openProfile(i)};tg.appendChild(ln)});tg.style.cssText="display:block;font-size:.9rem";wn.insertAdjacentElement("afterend",tg)}
   hd.appendChild(hw);
   var mb=h("button","pmore","•••");mb.setAttribute("aria-label","Post options");mb.onclick=function(){postMenu(p)};hd.appendChild(mb);
   c.appendChild(hd);
