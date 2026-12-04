@@ -1031,7 +1031,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">4 Dec 2026 · 13:20 (preview)</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">4 Dec 2026 · 13:30 (preview)</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -10021,6 +10021,8 @@ window.waOpenMedia=function(m0){
     if(zoom<1.05&&zoom!==1)resetZoom();
     if(!start)return;var dx=e.clientX-start.x,dy=e.clientY-start.y;start=null;
     if(zoom===1&&!pinched&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3){if(dx<0&&idx<list.length-1){show(idx+1)}else if(dx>0&&idx>0){show(idx-1)}return}
+    /* swipe down: from full screen, bring back the screen with Share, Delete and Reply; from that screen, close the photo (like WhatsApp) */
+    if(zoom===1&&!pinched&&dy>70&&dy>Math.abs(dx)*1.3){lastTap=0;if(V.classList.contains("bare")){V.classList.remove("bare");emo.hidden=true}else close();return}
     if(!pinched&&moved<10&&Date.now()-downAt<350){var t=Date.now();
       if(t-lastTap<300){if(zoom>1)resetZoom();else{var r=stage.getBoundingClientRect();zoom=2.5;tx=(r.left+r.width/2-e.clientX)*1.5;ty=(r.top+r.height/2-e.clientY)*1.5;clampPan();apply(true)}lastTap=0}
       else{lastTap=t;setTimeout(function(){if(lastTap===t){V.classList.toggle("bare");emo.hidden=true;lastTap=0}},310)}}
