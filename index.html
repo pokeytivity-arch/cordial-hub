@@ -1031,7 +1031,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">4 Dec 2026 · 05:50 (preview)</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">4 Dec 2026 · 13:20 (preview)</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -9985,7 +9985,8 @@ window.waOpenMedia=function(m0){
     try{thumbs[i].scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})}catch(e){}
     bDel.style.visibility=m.by===myId?"visible":"hidden";star();
   }
-  function close(){V.remove();document.removeEventListener("keydown",key)}
+  /* iPhone: after a full-screen layer is removed, the chat list can stop responding to scrolling until it is laid out again; nudge it so it scrolls straight away */
+  function close(){V.remove();document.removeEventListener("keydown",key);try{var L=document.getElementById("wamsgs");if(L){var t=L.scrollTop;L.style.overflowY="hidden";L.style.webkitOverflowScrolling="auto";void L.offsetHeight;requestAnimationFrame(function(){L.style.overflowY="";L.style.webkitOverflowScrolling="";L.scrollTop=t;void L.offsetHeight})}}catch(e){}}
   function key(e){if(e.key==="Escape")close();else if(e.key==="ArrowLeft"&&idx>0)show(idx-1);else if(e.key==="ArrowRight"&&idx<list.length-1)show(idx+1)}
   document.addEventListener("keydown",key);
   bk.onclick=close;
