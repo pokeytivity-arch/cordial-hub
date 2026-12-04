@@ -948,6 +948,9 @@ body.locked.booting .gcard::after{content:"";display:block;width:28px;height:28p
 #pvfb .pvfr{margin-left:auto;font-size:1.1rem;letter-spacing:-3px}
 #pvmenu{position:absolute;right:12px;top:calc(58px + env(safe-area-inset-top,0px));z-index:4;background:#242526;border-radius:12px;padding:6px;min-width:200px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #pvmenu button{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-weight:600;padding:11px 12px;border-radius:8px}
+.supdue{border:2px solid #e3e6ea}.supdue.is-due{border-color:#e8833a;background:linear-gradient(180deg,rgba(232,131,58,.10),transparent 70%)}
+.supdue-k{font-weight:800;font-size:1.05rem}.supdue.is-due .supdue-k{color:#e8833a}
+.supdue-amt{font-size:1.9rem;font-weight:800;margin:4px 0 2px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -1028,7 +1031,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">3 Dec 2026 · 12:00</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">4 Dec 2026 · 05:40</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -3600,6 +3603,7 @@ function xtSup(){
   var recs={};(S.xo||[]).forEach(function(x){if(x.kind==="sup")recs[x.id]=x});
   var mn=["January","February","March","April","May","June","July","August","September","October","November","December"];
   var months=wk?xtWeeks(cfg.wstart||cfg.start):xtMonths(cfg.start),now=new Date(),curKey=now.getFullYear()*100+now.getMonth()+1;
+  var SUPQ=[];
   var sn=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   months.forEach(function(mm){
     var id=wk?supWid(mm.y,mm.m,mm.d,recs):"sup_"+mm.y+"_"+pad(mm.m),r=recs[id]||{};
@@ -3636,9 +3640,30 @@ function xtSup(){
     row.appendChild(acts);
     /* grouped by year, then month (weekly payments sit inside their month); everything starts closed */
     var st=r.receivedAt?"ok":r.paidAt?"wait":future?"fut":"due";
+    SUPQ.push({st:(wk&&mm.status==="next"&&!r.paidAt)?"next":st,lbl:lbl,amt:r.amount||cfg.amount,id:id,row:row,ky:"y"+mm.y,km:"m"+mm.y+"_"+mm.m,paidAt:r.paidAt});
     var yb=supGrp(L,"y"+mm.y,String(mm.y)),mb=supGrp(yb.body,"m"+mm.y+"_"+mm.m,mn[mm.m-1]+" "+mm.y);
     [yb,mb].forEach(function(g){g.n[st]=(g.n[st]||0)+1;g.paint()});
     (wk?mb.body:mb.body).appendChild(row)});
+  /* what needs doing now sits at the top, easy to see: unpaid (due), waiting for Our Mummy's confirmation, and what's up next */
+  var dueQ=SUPQ.filter(function(q){return q.st==="due"}),waitQ=SUPQ.filter(function(q){return q.st==="wait"}),nextQ=SUPQ.filter(function(q){return q.st==="next"});
+  var D=h("div","card supdue");
+  var openRow=function(q){SUPOPEN[q.ky]=true;SUPOPEN[q.km]=true;SUPOPEN["p_"+q.id]=true;var el=q.row;while(el&&el!==L){if(el.tagName==="DETAILS")el.open=true;el=el.parentNode}setTimeout(function(){q.row.scrollIntoView({behavior:"smooth",block:"center"});q.row.style.boxShadow="0 0 0 3px #e8833a";setTimeout(function(){q.row.style.boxShadow=""},2500)},80)};
+  if(dueQ.length){
+    var tot=dueQ.reduce(function(a,q){return a+(+q.amt||0)},0);
+    D.appendChild(h("div","supdue-k","⏰ Due now"));
+    var big=h("div","supdue-amt",money(tot));D.appendChild(big);
+    D.appendChild(h("div","meta",dueQ.length===1?dueQ[0].lbl+" is unpaid.":dueQ.length+" payments are unpaid: "+dueQ.map(function(q){return q.lbl}).join(", ")+"."));
+    dueQ.forEach(function(q){var b=xtBtn(canSet?"💸 Pay "+q.lbl+" · attach receipt":"See "+q.lbl,function(){openRow(q)});b.style.marginTop="8px";D.appendChild(b)});
+    D.classList.add("is-due");
+  }else{
+    D.appendChild(h("div","supdue-k","✅ All paid up"));
+    if(nextQ.length){var nq=nextQ[0];D.appendChild(h("div","supdue-amt",money(nq.amt)));D.appendChild(h("div","meta","Next: "+nq.lbl+"."))}
+  }
+  if(waitQ.length){
+    var w=h("div","meta");w.style.cssText="margin-top:10px;font-weight:600;color:#2f7de1";w.textContent="📨 "+waitQ.length+(waitQ.length===1?" payment is":" payments are")+" paid and waiting for Our Mummy to confirm.";D.appendChild(w);
+    if(to&&to===myId&&canWrite)waitQ.forEach(function(q){var b=xtBtn("✅ Confirm I received "+q.lbl+" ("+money(q.amt)+")",function(){xtDoc(q.id,{receivedAt:Date.now(),receivedBy:myId,_selfie:"received"})});b.style.marginTop="6px";D.appendChild(b)});
+  }
+  box.insertBefore(D,box.firstChild);
   box.appendChild(L);
 }
 /* school fees: 15 academic sessions from 2026/2027, three terms each */
