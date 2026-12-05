@@ -63,17 +63,51 @@ async function trashMedia(c, tk) {
   return n;
 }
 
+// One-off clean-up of older family-call recordings (asked for on 5 Dec 2026): moves their video and audio
+// to Zoom's trash and keeps transcripts, chat and timeline files. Looks back about 6 months, a month at a time.
+// Picks up where it left off on the next run if it runs out of time; marks itself done when nothing is left.
+const CLEANUP_KEY = "settings/zoomcleanup";
+const CUTOFF = Date.parse("2026-12-05T12:00:00Z"); // only recordings that existed when this was asked for
+async function cleanupOld(tk) {
+  const st = (await doc(CLEANUP_KEY)) || {};
+  if (st.done) return null;
+  const t0 = Date.now(), res = { trashed: st.trashed || 0, calls: st.calls || 0, left: 0, errors: [] };
+  const day = (ms) => new Date(ms).toISOString().slice(0, 10);
+  outer: for (let m = 0; m < 6; m++) {
+    const to = t0 - m * 30 * 86400e3, from = to - 30 * 86400e3;
+    const r = await fetch(`https://api.zoom.us/v2/users/me/recordings?from=${day(from)}&to=${day(to + 86400e3)}&page_size=300`, { headers: { Authorization: `Bearer ${tk}` } });
+    if (!r.ok) { res.errors.push("list " + r.status); break; }
+    for (const c of (await r.json()).meetings || []) {
+      if (String(c.id).replace(/\D/g, "") !== MID || !(Date.parse(c.start_time || "") < CUTOFF)) continue;
+      const files = (c.recording_files || []).filter((f) => MEDIA.includes(f.file_type));
+      if (!files.length) continue;
+      if (Date.now() - t0 > 20000) { res.left++; continue outer; }
+      try { res.trashed += await trashMedia({ uuid: c.uuid, files }, tk); res.calls++; }
+      catch (e) { res.errors.push(String((e && e.message) || e).slice(0, 60)); break outer; }
+    }
+  }
+  const done = !res.left && !res.errors.length;
+  await put(CLEANUP_KEY, { ...res, done, ts: Date.now() });
+  return { ...res, done };
+}
+
 async function run(force) {
   const now = Date.now();
   const slots = await recentSlots(now);
   const due = slots.filter((s) => now >= s + AFTER && now <= s + UNTIL);
-  if (!force && !due.length) return { ok: true, idle: true };
+  const pending = !((await doc(CLEANUP_KEY)) || {}).done;
+  if (!force && !due.length && !pending) return { ok: true, idle: true };
   const tk = await T.zoomToken();
   if (!tk) return { ok: false, error: "zoom_not_configured" };
+  let cl = null;
+  if (pending) {
+    const c = (cl = await cleanupOld(tk));
+    if (!due.length && !force) return { ok: true, brought: 0, trashed: (c && c.trashed) || 0, cleanup: c, errors: (c && c.errors) || [] };
+  }
   // Only calls that started around or after a due scheduled time (3 hours early at most), so older calls are left alone.
   const from = force ? now - 2 * 86400e3 : Math.min(...due) - 3 * 3600e3;
-  const calls = (await B.recentCalls(tk, 3)).filter((c) => String(c.id).replace(/\D/g, "") === MID && c.start >= from);
-  const res = { ok: true, checked: calls.length, brought: 0, trashed: 0, waiting: 0, errors: [] };
+  const calls = (await B.recentCalls(tk, 3)).filter((c) => String(c.id).replace(/\D/g, "") === MID && c.start >= from && c.start >= CUTOFF); // calls from before this was set up are left out of the hub
+  const res = { ok: true, checked: calls.length, brought: 0, trashed: (cl && cl.trashed) || 0, waiting: 0, errors: [] };
   let budget = 2; // keeps one run short; the next hourly run picks up the rest
   for (const c of calls.sort((a, b) => a.start - b.start)) {
     try {
