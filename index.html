@@ -9933,7 +9933,7 @@ function saveLP(now){
 }
 function stResp(m){return !!(m&&(m.sid||(m.rtext&&!m.rid&&/^Status: /.test(m.rtext))))}
 function stOf(m){var its=wsItems(m.rby);if(m.sid)return its.filter(function(x){return x.id===m.sid})[0]||null;var c=null;its.forEach(function(x){if(x.ts<=m.ts)c=x});return c}
-function msgsOf(id){var r=allMsgs().filter(function(m){return chatOf(m)===id&&(!S.wsLoaded||!stResp(m)||!!m.sid||!!stOf(m))});if(id===BOT_ID)r.sort(function(a,b){return a.ts-b.ts});return r}
+function msgsOf(id){var dl0=((LPf().del)||{})[id]||0;var r=allMsgs().filter(function(m){return chatOf(m)===id&&(!dl0||m.ts>dl0)&&(!S.wsLoaded||!stResp(m)||!!m.sid||!!stOf(m))});if(id===BOT_ID)r.sort(function(a,b){return a.ts-b.ts});return r}
 function canMsg(u){
   if(u.is_owner)return true;
   return (PERMROWS||[]).some(function(p){return p.grp===u.grp&&p.feature==="messages"&&(p.can_view||p.can_edit)});
@@ -9952,7 +9952,7 @@ function getChats(){
   });
   var lp=LPf();
   var res=Object.keys(out).map(function(k){
-    var c=out[k],arr=by[k]||[],last=arr[arr.length-1],base=Math.max(lp.read[k]||0,lp.since||0);
+    var c=out[k],arr=by[k]||[],dl=(lp.del||{})[k]||0;if(dl)arr=arr.filter(function(m){return m.ts>dl});var last=arr[arr.length-1],base=Math.max(lp.read[k]||0,lp.since||0);c.gone=!!(dl&&!arr.length);
     if(c.type==="dm"){var o=c.members.filter(function(x){return x!==myId})[0];c.name=mname(o||myId)}
     c.last=last;c.ts=last?last.ts:(c.ts||0);
     /* the newest reaction in this chat shows in the list when it is newer than the last message */
@@ -9961,7 +9961,7 @@ function getChats(){
     c.unread=arr.filter(function(m){return m.by!==myId&&m.ts>base&&m.kind!=="sys"}).length;
     c.mark=lp.unr.indexOf(k)>=0;c.atme=arr.some(function(m){return m.by!==myId&&m.ts>base&&m.tags&&m.tags.indexOf(myId)>=0});
     return c;
-  });
+  }).filter(function(c){return !c.gone});
   /* when the app shows nothing unread, tell the server: it then stops "unread message" reminders for everything up to the newest message this phone knows about */
   try{
     if(S.profLoaded&&!OBS&&!document.hidden&&myId){
@@ -10247,6 +10247,7 @@ function peekChat(c){
   it("archive",lp.arch.indexOf(c.id)>=0?"Unarchive":"Archive",function(){togArch(c.id)});
   if(c.type!=="bot")it("bell",muted(c.id)?"Unmute":"Mute",function(){togMute(c.id)});
   it("info",c.type==="group"?"Group info":"Chat info",function(){info(c)});
+  if(canDelChat(c))it("trash","Delete chat",function(){delChat(c)},true);
   ov.appendChild(mn);
   function close(){ov.classList.remove("on");setTimeout(function(){ov.remove()},160)}
   ov.addEventListener("click",function(e){if(e.target===ov)close()});
@@ -10258,6 +10259,18 @@ function togPin(id){
   if(i>=0)lp.pin.splice(i,1);
   else{if(lp.pin.length>=3){toast("You can pin up to 3 chats.");return}lp.pin.unshift(id);var a=lp.arch.indexOf(id);if(a>=0)lp.arch.splice(a,1)}
   saveLP();rowSig="";renderRows();
+}
+/* "Delete chat": removes the chat and its messages from YOUR list only (like WhatsApp). The messages stay on record
+   for everyone else, and the chat comes back if someone writes in it again. Not for the Family chat or Cordial. */
+function canDelChat(c){return c&&c.id!=="family"&&c.type!=="bot"&&c.id!==BOT_ID}
+function delChat(c){
+  if(!canDelChat(c))return;
+  if(!confirm("Delete this chat?\n\nIt disappears from your chat list, with its messages. Others in the chat keep their copy. If someone writes in it again, it comes back with only the new messages."))return;
+  var lp=LPf();lp.del=lp.del||{};lp.del[c.id]=Date.now();
+  ["pin","arch","unr"].forEach(function(k){var i=(lp[k]||[]).indexOf(c.id);if(i>=0)lp[k].splice(i,1)});
+  saveLP(true);
+  if(ST.chat===c.id){ST.chat=null;WA.chat=null;ST.tab="chats"}
+  rowSig="";try{render()}catch(e){try{renderRows()}catch(x){}}
 }
 function togArch(id){
   var lp=LPf(),i=lp.arch.indexOf(id);
@@ -10276,7 +10289,7 @@ function moreMenu(c){
     {label:(c.unread||c.mark)?"Mark as read":"Mark as unread",icon:"unread",fn:function(){togUnread(c)}},
     {label:lp.arch.indexOf(c.id)>=0?"Unarchive":"Archive",icon:"archive",fn:function(){togArch(c.id)}},
     {label:c.type==="group"?"Group info":"Chat info",icon:"info",fn:function(){info(c)}}
-  ],c.name);
+  ].concat(canDelChat(c)?[{label:"Delete chat",icon:"trash",red:true,fn:function(){delChat(c)}}]:[]),c.name);
 }
 
 /* ---------- new chat / group ---------- */
