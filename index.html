@@ -959,6 +959,33 @@ html.wa-night #wa .wamodeb{color:#fff!important;background:rgba(255,255,255,.14)
 html.wa-day #wa .wamodeb{color:#111b21!important;background:rgba(0,0,0,.08)!important}
 #wa .wamodeb svg{display:block}
 #wamodefl svg{flex:0 0 auto;width:22px;height:22px}
+/* "New post" like the Facebook app: plain X and centred title, big photo and name, People / Feeling / Location chips,
+   large grey "What's on your mind?", line icons at the bottom with the Post button on the right */
+body.composing .fch{border-bottom:0!important;position:relative;justify-content:flex-start!important;padding:calc(10px + env(safe-area-inset-top,0px)) 8px 10px!important}
+body.composing .fch strong{position:absolute;left:0;right:0;text-align:center;pointer-events:none;font-size:1.15rem!important}
+.fcx{background:none!important;width:44px!important;height:44px!important;font-size:1.45rem!important;font-weight:300}
+body.composing .fcwho{gap:14px!important;margin:6px 0 12px!important}
+body.composing .fcwho .fbav{width:56px!important;height:56px!important;font-size:1.4rem!important;flex:none}
+body.composing #fcn{font-size:1.15rem;font-weight:700}
+body.composing .fcwho .fchips .fchip:not(#fctag){display:none}
+.fcrow{display:none}
+body.composing .fcrow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -14px 14px;padding:0 14px}
+.fcrow::-webkit-scrollbar{display:none}
+.fcrow button{flex:none;display:flex;align-items:center;gap:7px;border:1px solid var(--line,#dadde1);border-radius:999px;background:var(--surface,#fff);color:var(--ink,#050505);font:inherit;font-weight:600;font-size:.95rem;padding:7px 14px;cursor:pointer;white-space:nowrap}
+.fcrow button.on{border-color:var(--a,#1877f2);background:var(--a-bg,#e7f3ff);color:var(--a,#1877f2)}
+body.composing #ft{font-size:1.25rem!important}
+body.composing #ft::placeholder{color:#65676b}
+#fbgs{display:none!important}
+body.composing .ftool{align-items:center;gap:6px!important;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))!important}
+.ftool button{flex:none!important;min-width:0!important;width:46px;height:42px;padding:0!important;justify-content:center;color:var(--ink,#050505)!important}
+.ftool button>span:not(.fti){display:none}
+.ftool .fti{background:none!important;color:var(--ink,#050505)!important;width:auto!important;height:auto!important}
+.ftool button.on{background:var(--a-bg,#e7f3ff)!important}
+.ftool .fpbtn{margin-left:auto;width:auto!important;height:auto!important;padding:10px 24px!important;border-radius:10px;font-size:1.05rem;color:#fff!important}
+.ftool .fpbtn:disabled{color:#bcc0c4!important;background:var(--bgrey,#e4e6eb)}
+#fpanel{background:#f0f2f5!important}
+html[data-theme="dark"] #fpanel{background:var(--surface)!important}
+#fpanel:before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:#bcc0c4;margin:0 auto 8px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -1039,7 +1066,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">5 Dec 2026 · 05:25 (preview)</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">5 Dec 2026 · 05:40 (preview)</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -6939,7 +6966,7 @@ function cmpRender(){
     BGS.slice(0,9).forEach(function(g,i){var b=h("button",CMP.bg===i+1?"on":"");b.type="button";b.setAttribute("aria-label","Background "+(i+1));b.style.background=g;b.onclick=function(){CMP.bg=i+1;cmpRender()};gs.appendChild(b)});
     var al=h("button","all","All styles ›");al.type="button";al.onclick=function(){CMP.panel="";cmpPanel("sty")};gs.appendChild(al)}}
   $("#fpost2").disabled=!cmpCanPost();
-  var tg=$("#fctag");tg.hidden=!CMP.tags.length;tg.textContent="🏷 "+CMP.tags.length+" tagged";
+  var tg=$("#fctag");tg.hidden=!CMP.tags.length;tg.textContent="🏷 "+CMP.tags.length+" tagged";try{if(window.__fcPeople){__fcPeople.classList.toggle("on",CMP.tags.length>0);__fcPeople.lastChild.textContent=CMP.tags.length?"People · "+CMP.tags.length:"People"}}catch(e){}
   var A=$("#fatt");A.textContent="";
   function card(ic,t1,t2,fn){var c=h("div","attc"),ai=h("span","ai",ic),ab=h("div","ab");ab.appendChild(h("b",null,t1));if(t2)ab.appendChild(h("span","meta",t2));c.appendChild(ai);c.appendChild(ab);var x=h("button","quiet","Remove");x.type="button";x.onclick=fn;c.appendChild(x);A.appendChild(c)}
   if(CMP.doc)card("📄",CMP.doc.name,fmtSize(CMP.doc.size),function(){CMP.doc=null;cmpRender()});
@@ -7535,7 +7562,7 @@ function openComposer(){
   [["#fcav"],["#fbav"]].forEach(function(a){var e=$(a[0]);e.textContent=(S.me||"?").charAt(0).toUpperCase();e.style.backgroundImage="";e.classList.remove("has");if(p.avatar)setBg(e,p.avatar)});
   $("#fcn").textContent=S.me||"";
   document.body.classList.add("composing");
-  CMP.panel="";$("#fpanel").hidden=true;cmpRender();
+  CMP.panel="";$("#fpanel").hidden=true;cmpRender();try{if(!$("#ft").value.trim()&&window.__fcChipReset)__fcChipReset()}catch(e){}
   setTimeout(function(){$("#ft").focus()},60);
 }
 function closeComposer(){document.body.classList.remove("composing");CMP.panel="";var pn=$("#fpanel");if(pn)pn.hidden=true}
@@ -7544,6 +7571,34 @@ function closeComposer(){document.body.classList.remove("composing");CMP.panel="
 $("#fbar").onclick=openComposer;
 $("#fcx").onclick=closeComposer;
 $("#fpost2").onclick=function(){$("#fpost").click()};
+/* Facebook layout: Post button to the bottom bar, line icons, and a People / Feeling / Location / Event chip row */
+(function(){try{
+  var tool=$("#ftool"),pb=$("#fpost2");if(tool&&pb)tool.appendChild(pb);var fp0=$("#fph");if(tool&&fp0)tool.insertBefore(fp0,tool.firstChild);
+  function li(p){return "<svg viewBox='0 0 24 24' width='27' height='27' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'>"+p+"</svg>"}
+  var IC={fph:"<rect x='3' y='3' width='18' height='18' rx='4'/><circle cx='8.5' cy='8.5' r='1.6'/><path d='M21 15l-5-5L5 21'/>",fb_sty:"<rect x='3' y='3' width='18' height='18' rx='4'/><path d='M7.5 16l3-8 3 8M8.6 13.4h3.8'/><path d='M17 16v-3a1.6 1.6 0 0 0-3 0'/>",
+    fb_doc:"<path d='M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z'/><path d='M14 2v5h5M8 13h8M8 17h6'/>",fb_ev:"<rect x='3' y='5' width='18' height='16' rx='3'/><path d='M8 3v4M16 3v4M3 10h18'/>"};
+  Object.keys(IC).forEach(function(k){var b=$("#"+k);if(b){var f=b.querySelector(".fti");if(f)f.innerHTML=li(IC[k])}});
+  var tg=$("#fb_tag");if(tg)tg.style.display="none";
+  var who=document.querySelector("#fform .fcwho");if(!who)return;
+  var row=document.createElement("div");row.className="fcrow";who.parentNode.insertBefore(row,who.nextSibling);
+  function chip(ic,label,fn){var b=document.createElement("button");b.type="button";b.innerHTML="<span style='display:flex'>"+ic+"</span><span>"+label+"</span>";b.onclick=fn;row.appendChild(b);return b}
+  function si(p){return "<svg viewBox='0 0 24 24' width='20' height='20'>"+p+"</svg>"}
+  window.__fcPeople=chip(si("<circle cx='9' cy='8' r='4' fill='currentColor'/><path d='M1.5 21a7.5 7.5 0 0 1 15 0z' fill='currentColor'/><path d='M17.5 9v6M14.5 12h6' stroke='currentColor' stroke-width='2' stroke-linecap='round'/>"),"People",function(){var t=$("#fb_tag");if(t)t.click()});
+  var FEEL=[["😊","happy"],["🥰","loved"],["😇","blessed"],["🙏","thankful"],["🤩","excited"],["🥳","celebrating"],["😌","relaxed"],["😎","cool"],["💪","motivated"],["😴","tired"],["😔","sad"],["🤒","sick"],["😂","amused"],["🤗","grateful"],["✈️","travelling"],["⛪","at church"]];
+  function addLine(t){var ta=$("#ft");ta.value=(ta.value.replace(/\s+$/,"")+(ta.value.trim()?" — ":"")+t);ta.dispatchEvent(new Event("input",{bubbles:true}));try{cmpRender()}catch(e){}ta.focus()}
+  function sheet(title,fill){var m=document.createElement("div");m.style.cssText="position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.4);display:flex;align-items:flex-end";
+    var sh=document.createElement("div");sh.style.cssText="width:100%;max-width:640px;margin:0 auto;background:var(--surface,#fff);color:var(--ink,#050505);border-radius:16px 16px 0 0;padding:8px 14px calc(14px + env(safe-area-inset-bottom,0px));max-height:65vh;overflow:auto";
+    sh.innerHTML="<div style='width:40px;height:4px;border-radius:2px;background:#bcc0c4;margin:2px auto 10px'></div><div style='font-weight:700;font-size:1.1rem;text-align:center;margin-bottom:10px'></div>";sh.children[1].textContent=title;
+    var box=document.createElement("div");sh.appendChild(box);m.appendChild(sh);m.onclick=function(e){if(e.target===m)m.remove()};document.body.appendChild(m);fill(box,function(){m.remove()})}
+  var fe=chip(si("<circle cx='12' cy='12' r='10' fill='currentColor'/><circle cx='8.5' cy='10' r='1.3' fill='#fff'/><circle cx='15.5' cy='10' r='1.3' fill='#fff'/><path d='M7.5 14.5c2.5 3 6.5 3 9 0' stroke='#fff' stroke-width='1.8' fill='none' stroke-linecap='round'/>"),"Feeling/activity",function(){
+    sheet("How are you feeling?",function(box,done){box.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:6px";FEEL.forEach(function(f){var b=document.createElement("button");b.type="button";b.style.cssText="display:flex;align-items:center;gap:10px;border:0;border-radius:10px;background:var(--bgrey,#f0f2f5);color:inherit;font:inherit;font-weight:600;padding:12px;cursor:pointer;text-align:left";b.innerHTML="<span style='font-size:1.4rem'>"+f[0]+"</span><span></span>";b.lastChild.textContent=f[1];b.onclick=function(){done();addLine((/^(at |travelling|celebrating)/.test(f[1])?"":"feeling ")+f[1]+" "+f[0]);fe.classList.add("on")};box.appendChild(b)})})});
+  var lo=chip(si("<path d='M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z' fill='currentColor'/><circle cx='12' cy='9' r='2.6' fill='#fff'/>"),"Location",function(){
+    sheet("Where are you?",function(box,done){var i=document.createElement("input");i.placeholder="e.g. Lagos, Calgary airport, church";i.style.cssText="width:100%;box-sizing:border-box;border:1px solid var(--line,#dadde1);border-radius:10px;padding:12px;font:inherit;font-size:1rem;margin-bottom:10px;background:var(--surface,#fff);color:inherit";
+      var ok=document.createElement("button");ok.type="button";ok.textContent="Add location";ok.style.cssText="width:100%;border:0;border-radius:10px;background:#1877f2;color:#fff;font:inherit;font-weight:700;padding:12px;cursor:pointer";
+      function go(){var v=i.value.trim();if(!v)return;done();addLine("📍 at "+v);lo.classList.add("on")}ok.onclick=go;i.onkeydown=function(e){if(e.key==="Enter")go()};box.appendChild(i);box.appendChild(ok);setTimeout(function(){i.focus()},60)})});
+  chip(si("<rect x='3' y='5' width='18' height='16' rx='3' fill='currentColor'/><path d='M8 3v4M16 3v4' stroke='currentColor' stroke-width='2' stroke-linecap='round'/><rect x='6' y='11' width='4' height='4' rx='1' fill='#fff'/>"),"Event",function(){var e=$("#fb_ev");if(e)e.click()});
+  var rs=window.closeComposer;window.__fcChipReset=function(){fe.classList.remove("on");lo.classList.remove("on")};
+}catch(e){}})();
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&document.body.classList.contains("composing"))closeComposer()});
 var FFILT="all";
 $("#ffilt").onclick=function(){
