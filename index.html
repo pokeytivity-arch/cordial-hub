@@ -1066,7 +1066,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">5 Dec 2026 · 05:40 (preview)</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">5 Dec 2026 · 09:45</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -3613,7 +3613,9 @@ function xtWeeks(startKey){
   var fri=function(d,strict){var x=wd(d);x.setDate(x.getDate()+(((5-x.getDay()+7)%7)||(strict?7:0)));return x};
   var sp=(startKey||key(new Date())).split("-"),sd=new Date(+sp[0],+sp[1]-1,+sp[2]||1),first=mon(sd);first.setDate(first.getDate()+7);
   var today=wd(new Date()),next;
-  if(today<CUT){next=mon(today);next.setDate(next.getDate()+7)}else next=fri(today,false); /* on a Friday the week that starts today is due; the next Friday is "up next" */
+  /* a week's payment falls due the day before the week starts (week of Friday 4 Dec is due on Thursday 3 Dec) */
+  var tmr=new Date(today);tmr.setDate(tmr.getDate()+1);
+  if(today<CUT){next=mon(today);next.setDate(next.getDate()+7)}else{next=fri(tmr,false);if(next>tmr)next.setDate(next.getDate()-7)} /* the latest Friday that is already due */
   var last=new Date(next);last.setDate(last.getDate()+14);
   var list=[];
   for(var d=new Date(first);d<CUT&&d<=last;d.setDate(d.getDate()+7))list.push(new Date(d));
@@ -3706,7 +3708,7 @@ function xtSup(){
     (wk?mb.body:mb.body).appendChild(row)});
   /* what needs doing now sits at the top, easy to see: unpaid (due), waiting for Our Mummy's confirmation, and what's up next */
   /* TEMPORARY PREVIEW (4 Dec 2026): show next week's payment as "Due now" so the owner can see the card; remove after he has seen it */
-  var SUPPREVIEW=true;
+  var SUPPREVIEW=false;
   var dueQ=SUPQ.filter(function(q){return q.st==="due"||(SUPPREVIEW&&q.st==="next")}),waitQ=SUPQ.filter(function(q){return q.st==="wait"}),nextQ=SUPQ.filter(function(q){return q.st==="next"});
   var D=h("div","card supdue");
   var openRow=function(q){SUPOPEN[q.ky]=true;SUPOPEN[q.km]=true;SUPOPEN["p_"+q.id]=true;var el=q.row;while(el&&el!==L){if(el.tagName==="DETAILS")el.open=true;el=el.parentNode}setTimeout(function(){q.row.scrollIntoView({behavior:"smooth",block:"center"});q.row.style.boxShadow="0 0 0 3px #e8833a";setTimeout(function(){q.row.style.boxShadow=""},2500)},80)};
@@ -8944,7 +8946,7 @@ function subscribeAll(){
   db.collection("meetingnotes").limit(300).onSnapshot(function(s){S.mnotes=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});renderMeet()},err);
   db.collection("notes").orderBy("ts","desc").limit(200).onSnapshot(function(s){S.notes=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});renderNotes()},err);
   db.collection("kids").onSnapshot(function(s){S.kids=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});/* her full name changed to Janet Hembafan Onyemachi Chuku (3 Dec 2026) */if(canWrite&&READY){var kb=S.kids.filter(function(k){return k.id==="baby"})[0];if(kb&&kb.name==="Janet Onyemachi Chuku")db.doc("kids/baby").update({name:"Janet Hembafan Onyemachi Chuku"}).catch(function(){})}if(isOwner&&READY&&!S.kids.some(function(k){return k.id==="baby"}))db.doc("kids/baby").set({name:"Janet Hembafan Onyemachi Chuku",permanent:true,school:"",medical:"",contacts:"",ts:Date.now()}).catch(function(){})},err);
-  db.collection("messages").orderBy("ts","desc").limit(1500).onSnapshot(function(s){S.allmsgs=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})}).reverse();S.msgs=S.allmsgs.filter(function(m){return !m.chat});
+  db.collection("messages").orderBy("ts","desc").limit(1500).onSnapshot(function(s){S.allmsgs=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})}).reverse().filter(function(m){return String(m.id).indexOf("pushtest_")!==0}); /* Cordial's one-off notification test message (5 Dec) never shows, so its chat stays gone */S.msgs=S.allmsgs.filter(function(m){return !m.chat});
     var mxi=0;S.allmsgs.forEach(function(m){if(m.by!==myId&&m.kind!=="sys"&&m.ts>mxi)mxi=m.ts});
     if(S._inTs!=null&&mxi>S._inTs)hubSound("msg");S._inTs=Math.max(S._inTs||0,mxi);renderMsgs();if(window.waRender)waRender()},err);
   db.collection("people").limit(300).onSnapshot(function(s){S.people=s.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})});renderPeople()},err);
@@ -10235,6 +10237,8 @@ function buildNav(){
   });
 }
 /* Chats day/night look (WhatsApp style). Auto: bright 6:00-18:59, dark 19:00-5:59 (phone's clock). Day / Night: always. */
+/* Auto is the default look for chats: everyone starts on Auto once (5 Dec 2026); the button still changes it */
+(function(){try{if(localStorage.getItem("waModeV")!=="1"){localStorage.setItem("waMode","auto");localStorage.setItem("waModeV","1")}}catch(e){}})();
 function waModeGet(){try{return localStorage.getItem("waMode")||"auto"}catch(e){return "auto"}}
 function waApplyMode(){var m=waModeGet(),h=new Date().getHours(),night=m==="night"||(m==="auto"&&(h>=19||h<6)),r=document.documentElement;
   r.classList.toggle("wa-night",night);r.classList.toggle("wa-day",!night);var b=document.getElementById("wamode");if(b)b.innerHTML=waModeIcon()}
