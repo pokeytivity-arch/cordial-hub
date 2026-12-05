@@ -1,5 +1,5 @@
-// Cordial's tip of the day, sent as a phone notification (not a chat message) at 8:00 pm Nigerian time.
-// The whole tip is in the notification; tapping it opens the Cordial page. Tips are never added to the chat.
+// Cordial's tip of the day at 8:00 pm Nigerian time. The tip itself appears as a message in the Cordial chat (the hub adds it there),
+// and each phone gets ONE message-style notification from Cordial; tapping it opens the Cordial chat.
 const push = require("./push.js");
 const URL_ = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -58,16 +58,19 @@ async function run(force) {
   let sent = 0;
   for (const m of members) {
     const lp = await readDoc(`profiles/cp_${m.user_id}`);
-    const subs = Array.isArray(lp.push) ? lp.push : [];
+    const all = Array.isArray(lp.push) ? lp.push : [];
+    // one per phone: skip repeats and subscriptions saved by the old Netlify address
+    const seen = new Set();
+    const subs = all.filter((s) => s && s.endpoint && !seen.has(s.endpoint) && seen.add(s.endpoint) && !(s.origin && !/cordialcoparent\.com$/.test(s.origin)));
     const keep = [];
     for (const s of subs) {
       if (!s || !s.endpoint || !s.keys) continue;
       let st = 0;
-      try { st = await push._sendOne(s, { kind: "summary", title: "💡 Cordial’s tip of the day", body: tip, tag: "cordial-tip", url: "/?chat=cordial_ai" }); } catch {}
+      try { st = await push._sendOne(s, { kind: "msg", title: "Cordial Coparent", body: "💡 Tip of the day: " + tip, tag: "cordial-tip", url: "/?chat=cordial_ai" }); } catch {}
       if (st >= 200 && st < 300) sent++;
       if (st !== 404 && st !== 410) keep.push(s);
     }
-    if (keep.length !== subs.length) { lp.push = keep; await writeDoc(`profiles/cp_${m.user_id}`, lp); }
+    if (keep.length !== all.length) { lp.push = keep; await writeDoc(`profiles/cp_${m.user_id}`, lp); }
   }
   return { ok: true, day: n, pushed: sent };
 }

@@ -95,7 +95,9 @@ exports.handler = async (event) => {
     const row = (rr.ok ? await rr.json() : [])[0];
     const data = (row && row.data) || {};
     if (kind === "msg" && Array.isArray(data.mute) && data.mute.indexOf(chat) >= 0) continue;
-    const subs = Array.isArray(data.push) ? data.push : [];
+    const all0 = Array.isArray(data.push) ? data.push : [];
+    const seen0 = new Set(); // one notification per phone: skip repeats and old-address (Netlify) subscriptions
+    const subs = all0.filter((s) => s && s.endpoint && !seen0.has(s.endpoint) && seen0.add(s.endpoint) && !(s.origin && !/cordialcoparent\.com$/.test(s.origin)));
     const keep = [];
     for (const s of subs) {
       if (!s || !s.endpoint || !s.keys) continue;
@@ -104,7 +106,7 @@ exports.handler = async (event) => {
       if (st >= 200 && st < 300) sent++;
       if (st !== 404 && st !== 410) keep.push(s);
     }
-    if (keep.length !== subs.length) {
+    if (keep.length !== all0.length) {
       data.push = keep;
       await fetch(`${URL_}/rest/v1/docs?on_conflict=key`, {
         method: "POST", headers: { ...admin, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
