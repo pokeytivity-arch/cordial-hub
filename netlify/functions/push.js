@@ -13,11 +13,14 @@ const admin = { apikey: KEY, Authorization: `Bearer ${KEY}` };
 const b64u = (b) => Buffer.from(b).toString("base64url");
 const unb64u = (s) => Buffer.from(String(s), "base64url");
 
-function vapidHeader(endpoint) {
+// Signs the VAPID token with WebCrypto, which works on both Netlify (Node) and Cloudflare Workers.
+// (Node's crypto.sign with a KeyObject is not supported on Cloudflare, which silently stopped every phone alert.)
+let vapidKey = null;
+async function vapidHeader(endpoint) {
   const pub = unb64u(PUB);
-  const key = crypto.createPrivateKey({ key: { kty: "EC", crv: "P-256", x: b64u(pub.subarray(1, 33)), y: b64u(pub.subarray(33, 65)), d: PRIV }, format: "jwk" });
+  if (!vapidKey) vapidKey = await crypto.webcrypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: b64u(pub.subarray(1, 33)), y: b64u(pub.subarray(33, 65)), d: PRIV, ext: true }, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
   const data = `${b64u(JSON.stringify({ typ: "JWT", alg: "ES256" }))}.${b64u(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: SUBJ }))}`;
-  const sig = crypto.sign("sha256", Buffer.from(data), { key, dsaEncoding: "ieee-p1363" });
+  const sig = Buffer.from(await crypto.webcrypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, vapidKey, Buffer.from(data)));
   return `vapid t=${data}.${b64u(sig)}, k=${PUB}`;
 }
 
@@ -42,7 +45,7 @@ exports._sendOne = (...a) => sendOne(...a);
 async function sendOne(sub, payload) {
   const r = await fetch(sub.endpoint, {
     method: "POST",
-    headers: { Authorization: vapidHeader(sub.endpoint), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "60", Urgency: "high" },
+    headers: { Authorization: await vapidHeader(sub.endpoint), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: String(payload && (payload.kind === "call") ? 60 : 86400), Urgency: "high" },
     body: encrypt(sub, JSON.stringify(payload)),
   });
   return r.status;
