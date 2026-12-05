@@ -1039,7 +1039,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">5 Dec 2026 · 05:10 (preview)</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">5 Dec 2026 · 05:20 (preview)</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -11249,6 +11249,8 @@ function wsCompose(mode){
     pics.forEach(function(m){var b=E("button");b.type="button";b.setAttribute("aria-label","Use this photo");b.style.cssText="aspect-ratio:3/4;border:0;padding:0;background:#e4e6eb center/cover no-repeat;cursor:pointer";
       signed(m.path).then(function(u){b.style.backgroundImage="url('"+u+"')";b.onclick=function(){b.style.opacity=".5";fetch(u).then(function(r){return r.blob()}).then(function(bl){return shrink(new File([bl],"photo.jpg",{type:bl.type||"image/jpeg"}))}).then(function(r){b.style.opacity="";photo=r;img.src=r.data;setMode("photo")}).catch(function(){b.style.opacity="";ctoast("Couldn’t open that photo.")})}}).catch(function(){b.remove()});grid.appendChild(b)});
     ov.appendChild(pg);
+    /* tapping "Create story" goes straight to choosing photos (still inside the same tap, so the phone allows it); cancelling leaves the Create story page */
+    try{file.click()}catch(e){}
   }
 }
 function renderUpdates(){
