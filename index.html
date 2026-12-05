@@ -1067,7 +1067,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">5 Dec 2026 · 09:50</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">5 Dec 2026 · 10:00</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -9245,7 +9245,11 @@ async function start(session){
     (NAVS[look]||[]).forEach(function(n){
       var b=mk("button",null,svg(n[2],look==="fb"?26:24)+"<span class='lb'>"+n[1]+"</span>");b.type="button";b.dataset.t=n[0];b.setAttribute("aria-label",n[1]);
       if(n[0]==="notif"||(look==="wa"&&n[0]==="chats")){var bd=mk("span","bdg");bd.hidden=true;b.appendChild(bd)}
-      b.onclick=function(){if(n[0]==="home")openMenu();else showTab(n[0])};
+      /* act on the finger lifting (not only on "click"), so a tap can never be swallowed by a scroll or swipe handler */
+      var go=function(){if(n[0]==="home")openMenu();else showTab(n[0])},px=null,last=0;
+      b.addEventListener("pointerdown",function(e){px={x:e.clientX,y:e.clientY}});
+      b.addEventListener("pointerup",function(e){if(!px)return;var m=Math.abs(e.clientX-px.x)+Math.abs(e.clientY-px.y);px=null;if(m<14){last=Date.now();try{go()}catch(er){}}});
+      b.onclick=function(){if(Date.now()-last<700)return;go()};
       nav.appendChild(b);
     });
     navAv();
@@ -9750,7 +9754,7 @@ async function start(session){
   (function(){
     var ind=mk("div",null,"<span></span>");ind.id="ptr";document.body.appendChild(ind);
     var y0=null,pull=0,active=false,sc=null;
-    function skip(t){return !t||!t.closest||t.closest("#sheet,#csh,#ov,#rpick,#pv,#jc,#ringui,#pfs,#rfask,[data-noptr],#watray,#warec,#cdrawer,textarea,input,select,video,iframe")||(menuIsOpen()&&t.closest("#home"))}
+    function skip(t){return !t||!t.closest||t.closest("#sheet,#csh,#ov,#rpick,#pv,#jc,#ringui,#pfs,#rfask,[data-noptr],#watray,#warec,#cdrawer,#fbnav,#wasub,textarea,input,select,video,iframe")||(menuIsOpen()&&t.closest("#home"))}
     function scroller(t){var n=t;while(n&&n!==document.body&&n!==document.documentElement){if(n.nodeType===1){var oy=getComputedStyle(n).overflowY;if((oy==="auto"||oy==="scroll")&&n.scrollHeight>n.clientHeight+2)return n}n=n.parentNode}return null}
     function atTop(){return (sc?sc.scrollTop:window.scrollY)<=0}
     function reset(){ind.style.transition="transform .2s,opacity .2s";ind.style.transform="translate(-50%,-70px)";ind.style.opacity=0;setTimeout(function(){ind.style.transition=""},230)}
