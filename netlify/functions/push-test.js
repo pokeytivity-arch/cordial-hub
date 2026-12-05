@@ -11,8 +11,16 @@ exports.handler = async () => {
   const r = await fetch(`${URL_}/rest/v1/docs?key=eq.${encodeURIComponent(STATE)}&select=data`, { headers: H });
   const st = ((r.ok ? await r.json() : [])[0] || {}).data || {};
   if (st.cleaned) return { statusCode: 200, body: "test message already removed" };
-  const d = await fetch(`${URL_}/rest/v1/docs?collection=eq.messages&id=like.pushtest_*&data->>by=eq.cordial_ai`, { method: "DELETE", headers: { ...H, Prefer: "return=representation" } });
-  const n = d.ok ? (await d.json()).length : -1;
+  // Find the test message(s) first, then delete each one by its exact key (only Cordial's test text).
+  const lr = await fetch(`${URL_}/rest/v1/docs?collection=eq.messages&id=like.pushtest_*&select=key,data`, { headers: H });
+  if (!lr.ok) return { statusCode: 200, body: "could not look up, error " + lr.status + " " + (await lr.text()).slice(0, 120) };
+  const rows = (await lr.json()).filter((x) => x.data && x.data.by === "cordial_ai" && String(x.data.text || "").includes("Test from Cordial"));
+  let n = 0, bad = "";
+  for (const x of rows) {
+    const dr = await fetch(`${URL_}/rest/v1/docs?key=eq.${encodeURIComponent(x.key)}`, { method: "DELETE", headers: H });
+    if (dr.ok) n++; else bad = dr.status + " " + (await dr.text()).slice(0, 120);
+  }
+  const d = { ok: !bad, status: bad };
   if (d.ok) await fetch(`${URL_}/rest/v1/docs?on_conflict=key`, {
     method: "POST", headers: { ...H, Prefer: "resolution=merge-duplicates,return=minimal" },
     body: JSON.stringify({ key: STATE, collection: "settings", id: "pushtest", data: { ...st, cleaned: Date.now(), removed: n } }),
