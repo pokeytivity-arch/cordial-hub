@@ -424,7 +424,7 @@ html[data-look=fb] #fbnav button{border-radius:999px;padding:11px 0}
 html[data-look=fb] #fbnav .lb{display:none}
 html[data-look=fb] #fbnav button.on{background:var(--a-bg)}
 html[data-look=fb] main{padding-bottom:96px}
-html[data-look] #fbnav{bottom:calc(10px + env(safe-area-inset-bottom,0px) + var(--vvoff,0px))!important;-webkit-transform:translateZ(0);transform:translateZ(0);will-change:transform}
+html[data-look] #fbnav{bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;-webkit-transform:translateZ(0);transform:translateZ(0);will-change:transform}
 html[data-look][data-typing] #fbnav{opacity:0;pointer-events:none}
 html[data-look=fb] main,html[data-look=wa] main{padding-bottom:120px}
 
@@ -986,6 +986,7 @@ body.composing .ftool{align-items:center;gap:6px!important;padding:8px 12px calc
 #fpanel{background:#f0f2f5!important}
 html[data-theme="dark"] #fpanel{background:var(--surface)!important}
 #fpanel:before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:#bcc0c4;margin:0 auto 8px}
+html[data-kbo] #fbnav{opacity:0!important;pointer-events:none!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -1066,7 +1067,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">5 Dec 2026 · 09:45</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">5 Dec 2026 · 09:50</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -11761,7 +11762,8 @@ setInterval(function(){if(WA.open&&!document.hidden)render();try{if(!document.hi
     /* only move the bar while the keyboard is open; while you scroll it stays exactly where it is, so it cannot flicker */
     var off=0;
     if(vv&&kb()&&!(vv.scale>1.02)){off=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);if(off>window.innerHeight*.6)off=0}
-    if(r.__vo!==off){r.__vo=off;r.style.setProperty("--vvoff",off+"px")}
+    /* the bottom menu never moves: it stays pinned to the bottom of the screen and simply hides while the keyboard is open */
+    var ko=kb();if(r.__ko!==ko){r.__ko=ko;if(ko)r.setAttribute("data-kbo","1");else r.removeAttribute("data-kbo")}
     /* WhatsApp look: keep the whole chat screen exactly the size of the visible area above the keyboard, so nothing behind it shows through */
     if(vv){
       /* iPhone: window.innerHeight shrinks with the keyboard too, so compare with the full layout height instead */
@@ -12158,7 +12160,7 @@ html[data-look=fb] body .fbar{margin:0 -12px 6px!important;width:calc(100% + 24p
 html[data-look=fb] body .card.post{margin-left:-12px!important;margin-right:-12px!important;border-radius:0!important;box-shadow:none!important;margin-bottom:6px!important;padding:12px!important}
 html[data-look=fb] body .pbody{font-size:16px!important;line-height:1.34}
 /* Bottom bar: Facebook's floating pill, 45px tall, 11px from the sides, low on the screen */
-html[data-look=fb] body #fbnav{left:11px!important;right:11px!important;bottom:calc(20px + var(--vvoff,0px))!important;height:45px;padding:4px!important;gap:6px!important;box-shadow:0 1px 10px rgba(0,0,0,.22)!important}
+html[data-look=fb] body #fbnav{left:11px!important;right:11px!important;bottom:20px!important;height:45px;padding:4px!important;gap:6px!important;box-shadow:0 1px 10px rgba(0,0,0,.22)!important}
 html[data-look=fb] body #fbnav button{padding:0!important;border-radius:999px!important;justify-content:center;border-bottom:0!important;margin-bottom:0!important}
 html[data-look=fb] body #fbnav button svg{width:26px!important;height:26px!important}
 html[data-look=fb] body #fbnav button.on{background:var(--a-bg)!important}
