@@ -955,6 +955,10 @@ body.locked.booting .gcard::after{content:"";display:block;width:28px;height:28p
 .supdue{border:2px solid #e3e6ea}.supdue.is-due{border-color:#e8833a;background:linear-gradient(180deg,rgba(232,131,58,.10),transparent 70%)}
 .supdue-k{font-weight:800;font-size:1.05rem}.supdue.is-due .supdue-k{color:#e8833a}
 .supdue-amt{font-size:1.9rem;font-weight:800;margin:4px 0 2px}
+html.wa-night #wa .wamodeb{color:#fff!important;background:rgba(255,255,255,.14)!important}
+html.wa-day #wa .wamodeb{color:#111b21!important;background:rgba(0,0,0,.08)!important}
+#wa .wamodeb svg{display:block}
+#wamodefl svg{flex:0 0 auto;width:22px;height:22px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -1035,7 +1039,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">4 Dec 2026 · 13:50 (preview)</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">5 Dec 2026 · 03:45 (preview)</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -10114,9 +10118,18 @@ function buildNav(){
 function waModeGet(){try{return localStorage.getItem("waMode")||"auto"}catch(e){return "auto"}}
 function waApplyMode(){var m=waModeGet(),h=new Date().getHours(),night=m==="night"||(m==="auto"&&(h>=19||h<6)),r=document.documentElement;
   r.classList.toggle("wa-night",night);r.classList.toggle("wa-day",!night);var b=document.getElementById("wamode");if(b)b.innerHTML=waModeIcon()}
-function waModeIcon(){var m=waModeGet();return "<span style='font-size:1.15rem;line-height:1'>"+(m==="day"?"☀️":m==="night"?"🌙":"🌓")+"</span>"}
-function waCycleMode(){var m=waModeGet(),n=m==="auto"?"day":m==="day"?"night":"auto";try{localStorage.setItem("waMode",n)}catch(e){}waApplyMode();
-  toast(n==="auto"?"Auto: bright by day, dark at night (7 pm – 6 am)":n==="day"?"Day: always bright":"Night: always dark")}
+/* line icon in a contrasting colour: white on the dark look, near-black on the bright look */
+function waModeIcon(){var m=waModeGet(),sv=function(p){return "<svg width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>"+p+"</svg>"};
+  if(m==="day")return sv("<circle cx='12' cy='12' r='4.5' fill='currentColor'/><path d='M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8'/>");
+  if(m==="night")return sv("<path d='M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z' fill='currentColor'/>");
+  return sv("<circle cx='12' cy='12' r='8.5'/><path d='M12 3.5a8.5 8.5 0 0 1 0 17z' fill='currentColor'/>")}
+/* tap: switch look, then a short label ("Dark mode" / "Light mode" / "Auto") shows in the middle and fades away */
+function waModeFlash(n){var o=document.getElementById("wamodefl");if(o)o.remove();var night=document.documentElement.classList.contains("wa-night");
+  var f=document.createElement("div");f.id="wamodefl";f.innerHTML=waModeIcon()+"<span>"+(n==="night"?"Dark mode":n==="day"?"Light mode":"Auto mode")+"</span>";
+  f.style.cssText="position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.92);z-index:2147483000;display:flex;align-items:center;gap:10px;padding:14px 22px;border-radius:999px;white-space:nowrap;font:600 1.02rem/1.2 -apple-system,system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .2s ease,transform .2s ease;box-shadow:0 8px 30px rgba(0,0,0,.35);"+(night?"background:#f2f4f5;color:#111b21":"background:#1f2c34;color:#fff");
+  document.body.appendChild(f);requestAnimationFrame(function(){f.style.opacity="1";f.style.transform="translate(-50%,-50%) scale(1)"});
+  setTimeout(function(){f.style.opacity="0";f.style.transform="translate(-50%,-50%) scale(.96)"},1100);setTimeout(function(){f.remove()},1450)}
+function waCycleMode(){var m=waModeGet(),n=m==="auto"?"day":m==="day"?"night":"auto";try{localStorage.setItem("waMode",n)}catch(e){}waApplyMode();waModeFlash(n)}
 waApplyMode();setInterval(waApplyMode,60000);
 function pill(html,fn,cls){var b=E("button","wpill"+(cls?" "+cls:""),html);b.type="button";if(fn)b.onclick=fn;return b}
 function toast(t){note(t);setTimeout(function(){note("")},2500)}
@@ -10139,7 +10152,7 @@ function buildListShell(){
   main.textContent="";rowSig="";
   var top=E("div","wtop"),g1=E("div","g"),g2=E("div","g");
   g1.appendChild(backPill());
-  var wm=pill(waModeIcon(),waCycleMode);wm.id="wamode";wm.setAttribute("aria-label","Day or night look");g2.appendChild(wm);
+  var wm=pill(waModeIcon(),waCycleMode);wm.id="wamode";wm.classList.add("wamodeb");wm.setAttribute("aria-label","Day or night look");g2.appendChild(wm);
   g2.appendChild(pill(ic("plus",24,2.2),newChat,"wgreen"));
   top.appendChild(g1);top.appendChild(g2);main.appendChild(top);
   var ttl=T("div","wbig","Chats");main.appendChild(ttl);
