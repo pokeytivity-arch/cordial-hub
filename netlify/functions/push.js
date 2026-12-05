@@ -68,6 +68,8 @@ exports.handler = async (event) => {
 
   let b = {};
   try { b = JSON.parse(event.body || "{}"); } catch {}
+  // "summary" (medical reimbursement request) is a task-style alert that opens Expenses, not a call.
+  if (b.kind === "summary") { b.kind = "task"; b.goto = "exp"; }
   const kind = b.kind === "missed" ? "missed" : b.kind === "msg" ? "msg" : b.kind === "task" ? "task" : b.kind === "tag" ? "tag" : "call";
   const ids = (Array.isArray(b.to) ? b.to : []).map(String).filter((id) => id !== me.id && members.some((m) => m.user_id === id)).slice(0, 10);
   if (!ids.length) return out(200, { sent: 0 });
@@ -77,7 +79,7 @@ exports.handler = async (event) => {
   const chat = String(b.chat || "family").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
   const clip = (t, n) => String(t || "").replace(/\s+/g, " ").trim().slice(0, n);
   const payload = kind === "tag"
-    ? { kind: "tag", title: clip(b.title, 80) || "You were tagged", body: clip(b.body, 160), tag: "tag-" + String(b.tag || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40), url: b.tag ? "/?post=" + String(b.tag).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60) : "/?goto=feed" }
+    ? { kind: "tag", title: clip(b.title, 80) || "You were tagged", body: clip(b.body, 160), tag: "tag-" + String(b.tag || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40), url: b.tag ? "/?post=" + String(b.tag).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60) + (b.comments ? "&c=1" : "") : "/?goto=feed" }
     : kind === "task"
     ? { kind: "task", title: clip(b.title, 80) || "Task update", body: clip(b.body, 160), tag: "task-" + String(b.tag || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40), url: b.goto === "exp" ? "/?goto=exp" : "/?goto=todo" }
     : kind === "call"
