@@ -1000,6 +1000,9 @@ html[data-theme="dark"] #fpanel{background:var(--surface)!important}
 #fpanel:before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:#bcc0c4;margin:0 auto 8px}
 html[data-kbo] #fbnav{opacity:0!important;pointer-events:none!important}
 #wa .wm,#wa .wm .wb,#wa .wm .wb *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+#wa .wb.media.mcap .wmeta{position:static;float:right;background:none;color:var(--wmut);border-radius:0;padding:0;margin:9px -1px -2px 12px;height:14px}
+#wa .wb.media.mcap .mimg{border-radius:9px 9px 6px 6px}
+body:has(#wa:not([hidden])) #ptr{display:none!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -1080,7 +1083,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">5 Dec 2026 · 11:45</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">5 Dec 2026 · 12:05</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -5908,7 +5911,7 @@ function fillBody(b,m){
       if(!m.path&&m.mid){getMedia(m.mid).then(function(d){if(d&&d.data){img.src=d.data;img.onclick=function(){if(typeof WA!=="undefined"&&WA.open&&window.waOpenMedia&&m.id)waOpenMedia(m);else openViewer(d.data)}}else img.alt="Photo unavailable"}).catch(function(){img.alt="Photo unavailable"});return}
       signed(m.path).then(function(u){img.src=u;img.onclick=function(){if(typeof WA!=="undefined"&&WA.open&&window.waOpenMedia&&m.id)waOpenMedia(m);else openViewer(u)}}).catch(function(){img.alt="Photo unavailable"})};
     b.appendChild(img);
-    if(m.text){var cp=h("div",null,m.text);cp.style.cssText="padding:6px 6px 2px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:min(260px,66vw)";b.appendChild(cp)}
+    if(m.text){var cp=h("div","mcp",m.text);cp.style.cssText="padding:7px 7px 3px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:min(260px,66vw);box-sizing:border-box";b.appendChild(cp);b.classList.add("mcap")}
     if(io)io.observe(img);else img._load();
     return;
   }
@@ -6034,6 +6037,19 @@ async function sendImages(inp){
   stat("");
 }
 $("#fphoto").onchange=function(){if(db)sendImages(this)};
+/* paste a copied photo into any chat message box: it is sent as a photo (with the usual caption step), like WhatsApp */
+document.addEventListener("paste",function(e){
+  var t=e.target;if(!t||!t.closest||!(t.id==="wat"||t.id==="mt"||t.closest("#wachat,#p-msg")))return;
+  var cd=e.clipboardData,files=[];
+  if(cd){Array.prototype.forEach.call(cd.files||[],function(f){if(/^image\//.test(f.type))files.push(f)});
+    if(!files.length)Array.prototype.forEach.call(cd.items||[],function(it){if(it.kind==="file"&&/^image\//.test(it.type)){var f=it.getAsFile();if(f)files.push(f)}})}
+  if(files.length){e.preventDefault();if(db)sendImages({files:files.map(function(f,i){return f.name&&f.name!=="image.png"?f:new File([f],"pasted-photo-"+(i+1)+"."+((f.type.split("/")[1]||"png").replace("jpeg","jpg")),{type:f.type})}),value:""});return}
+  /* iPhone sometimes hands over no file in the paste event: read the clipboard directly */
+  var txt=cd&&cd.getData&&cd.getData("text/plain");
+  if(!txt&&navigator.clipboard&&navigator.clipboard.read){e.preventDefault();
+    navigator.clipboard.read().then(function(items){var ps=[];items.forEach(function(it){var ty=(it.types||[]).filter(function(x){return /^image\//.test(x)})[0];if(ty)ps.push(it.getType(ty).then(function(bl){return new File([bl],"pasted-photo."+(ty.split("/")[1]||"png"),{type:ty})}))});
+      return Promise.all(ps)}).then(function(fs){if(fs&&fs.length&&db)sendImages({files:fs,value:""})}).catch(function(){})}
+},true);
 $("#fcam").onchange=function(){if(db)sendImages(this)};
 $("#fdoc").onchange=async function(){
   var fl=Array.prototype.slice.call(this.files||[]);this.value="";if(!fl.length||!db)return;
@@ -10866,7 +10882,9 @@ function renderChat(force){
     if(starred(m.id))meta.appendChild(document.createTextNode("★ "));
     meta.appendChild(document.createTextNode((m.edited?"Edited ":"")+clock(m.ts)));
     if(me&&c.type!=="bot"){var tk=E("span",null,ic("tick2",16,1.8));tk.style.cssText="display:inline-flex;color:"+(isRead(m,c)?"#34b7f1":"#6b7780");meta.appendChild(tk)}
-    b.appendChild(meta);row.appendChild(b);
+    /* photo with a caption: the time sits at the end of the caption, like WhatsApp (not as a dark pill over the text) */
+    var mcp=b.classList.contains("media")?b.querySelector(".mcp"):null;
+    if(mcp){b.classList.add("mcap");mcp.appendChild(meta)}else b.appendChild(meta);row.appendChild(b);
     if(rs.length){var cnt={};rs.forEach(function(r){cnt[r.emoji]=(cnt[r.emoji]||0)+1});var rr=E("div","wrx");Object.keys(cnt).forEach(function(e){rr.appendChild(T("span",null,e+(cnt[e]>1?cnt[e]:"")))});rr.onclick=function(){toggleReact(m.id,Object.keys(cnt)[0])};row.appendChild(rr)}
     gest(row,m,b);L.appendChild(row);
   });
