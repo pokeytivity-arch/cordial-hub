@@ -23,6 +23,7 @@ import story_cleanup from "./netlify/functions/story-cleanup.js";
 import summary from "./netlify/functions/summary.js";
 import task_reminders from "./netlify/functions/task-reminders.js";
 import unseen_reminder from "./netlify/functions/unseen-reminder.js";
+import zoom_auto from "./netlify/functions/zoom-auto.js";
 import zoom_backfill from "./netlify/functions/zoom-backfill.js";
 import zoom_signature from "./netlify/functions/zoom-signature.js";
 import zoom_sync from "./netlify/functions/zoom-sync.js";
@@ -32,7 +33,7 @@ const FN = {
   "call-reminders": call_reminders, cordial, "daily-feed": daily_feed, "daily-tip": daily_tip, "evening-recap": evening_recap,
   "extra-check": extra_check, "feed-extra": feed_extra, feed, invite, "jaas-token": jaas_token,
   "live-check": live_check, "move-notice": move_notice, push, recap, reschedule, shoplatest, "story-cleanup": story_cleanup, summary,
-  "task-reminders": task_reminders, "unseen-reminder": unseen_reminder, "zoom-backfill": zoom_backfill,
+  "task-reminders": task_reminders, "unseen-reminder": unseen_reminder, "zoom-auto": zoom_auto, "zoom-backfill": zoom_backfill,
   "zoom-signature": zoom_signature, "zoom-sync": zoom_sync, "zoom-webhook": zoom_webhook,
 };
 
@@ -48,6 +49,7 @@ const DUE = [
   ["summary", (h, m) => h === 19 && m === 30],
   ["story-cleanup", (h, m) => h === 3 && m === 30],
   ["move-notice", (h, m) => m % 15 === 0],
+  ["zoom-auto", (h, m) => m === 35],
 ];
 
 function setEnv(env) {

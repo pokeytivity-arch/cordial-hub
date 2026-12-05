@@ -4288,9 +4288,14 @@ var MOPEN={};
 function renderMeet(){
   var L=$("#mnl");if(!L)return;L.textContent="";
   if(!$("#mnzbtn")&&L.parentNode){
-    var zb=h("button","go sm","↻ Get past calls from Zoom");zb.id="mnzbtn";zb.type="button";zb.style.margin="6px 0 10px";
-    var zs=h("div","meta");zs.id="mnzst";zs.style.marginBottom="8px";
-    L.parentNode.insertBefore(zs,L);L.parentNode.insertBefore(zb,zs);
+    var zb=h("button","quiet","Check Zoom now");zb.id="mnzbtn";zb.type="button";zb.style.margin="0 0 10px";
+    var zs=h("div","meta");zs.id="mnzst";zs.style.marginBottom="4px";
+    zs.textContent="Cordial checks Zoom by itself 2 hours after each scheduled call. It adds the summary and to-dos here, then clears the call’s video and audio from Zoom to save space (transcripts are kept).";
+    L.parentNode.insertBefore(zb,L);L.parentNode.insertBefore(zs,zb);
+    fetch("/api/zoom-auto").then(function(r){return r.ok?r.json():null}).then(function(j){var a=j&&j.last;if(!a||!a.ts||zb.disabled)return;
+      var w=new Date(a.ts).toLocaleString("en-GB",{weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+      var msg="Last checked "+w+": "+(a.error?"couldn’t reach Zoom ("+a.error+")":(a.brought||0)+(a.brought===1?" call":" calls")+" added, "+(a.trashed||0)+" video/audio "+(a.trashed===1?"file":"files")+" cleared"+(a.errors&&a.errors.length?" (problem: "+a.errors[0]+")":"")+".");
+      zs.textContent+=" "+msg}).catch(function(){});
     zb.onclick=async function(){
       if(!canWrite)return toast("Only the parents can do this.");
       zb.disabled=true;zs.textContent="Asking Zoom…";

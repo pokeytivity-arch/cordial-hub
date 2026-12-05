@@ -30,3 +30,6 @@
 
 [functions."unseen-reminder"]
   schedule = "*/30 * * * *"
+
+[functions."zoom-auto"]
+  schedule = "35 * * * *"
