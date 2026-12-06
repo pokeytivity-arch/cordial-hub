@@ -1005,6 +1005,7 @@ html[data-kbo] #fbnav{opacity:0!important;pointer-events:none!important}
 #wa .wb.media.mcap .wmeta{position:static;float:right;background:none;color:var(--wmut);border-radius:0;padding:0;margin:9px -1px -2px 12px;height:14px}
 #wa .wb.media.mcap .mimg{border-radius:9px 9px 6px 6px}
 body:has(#wa:not([hidden])) #ptr{display:none!important}
+.post .fbtiles{margin-left:-12px!important;margin-right:-12px!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -1085,7 +1086,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">6 Dec 2026 · 06:55</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">6 Dec 2026 · 07:10</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -7409,15 +7410,26 @@ function openPostPhotos(p,start){
   if(start>0&&els[start])setTimeout(function(){sc.scrollTop=els[start].offsetTop-60},60);
 }
 window.openPostPhotos=openPostPhotos;
+/* Facebook tiles: 2 = side by side, 3 = one wide on top + two below, 4 = 2 x 2, 5+ = two on top + three below with "+N" on the last;
+   edge to edge in the post with thin white gaps, every tile neatly cropped */
 function photoGrid(list,who,text,post){
   var n=list.length,g=h("div","pgrid");
-  g.style.cssText="display:grid;gap:2px;grid-template-columns:1fr 1fr;"+(n===2?"aspect-ratio:4/3;":"aspect-ratio:1/1.05;")+"margin:0;overflow:hidden;background:var(--line,#ddd)";
-  if(n>=3)g.style.gridTemplateRows="1fr 1fr";
-  list.slice(0,3).forEach(function(x,i){
-    var cell=h("div");cell.style.cssText="position:relative;overflow:hidden;min-height:0;min-width:0"+(n>=3&&i===0?";grid-row:1 / span 2":"");
-    var im=h("img");im.alt="Photo";im.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;margin:0;border-radius:0;cursor:pointer;background:rgba(127,127,127,.2)";
+  var gap="3px",lay;
+  if(n===2)lay={cols:"1fr 1fr",rows:"1fr",ar:"2/1.25",cells:[[1,1,1,1],[1,1,2,2]]};
+  else if(n===3)lay={cols:"1fr 1fr",rows:"1.25fr 1fr",ar:"1/1",cells:[[1,1,1,3],[2,2,1,2],[2,2,2,3]]};
+  else if(n===4)lay={cols:"1fr 1fr",rows:"1fr 1fr",ar:"1/1",cells:[[1,1,1,2],[1,1,2,3],[2,2,1,2],[2,2,2,3]]};
+  else lay={cols:"repeat(6,1fr)",rows:"1.5fr 1fr",ar:"1/1",cells:[[1,1,1,4],[1,1,4,7],[2,2,1,3],[2,2,3,5],[2,2,5,7]]};
+  g.style.cssText="display:grid;gap:"+gap+";grid-template-columns:"+lay.cols+";grid-template-rows:"+lay.rows+";aspect-ratio:"+lay.ar+";overflow:hidden;background:var(--surface,#fff);margin:8px 0 0";
+  g.classList.add("fbtiles");
+  list.slice(0,lay.cells.length).forEach(function(x,i){
+    var c=lay.cells[i],cell=h("div");cell.style.cssText="position:relative;overflow:hidden;min-height:0;min-width:0;background:rgba(127,127,127,.18);grid-row:"+c[0]+" / "+(c[1]+1)+";grid-column:"+c[2]+" / "+c[3];
+    var im=h("img");im.alt="Photo";im.decoding="async";im.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;margin:0;border-radius:0;cursor:pointer;opacity:0;transition:opacity .2s";
+    im.onload=function(){im.style.opacity="1"};
     im._load=function(){getMedia(x.mid).then(function(d){if(d&&d.data){im.src=d.data;im.onclick=function(){if(post&&window.openPostPhotos)openPostPhotos(post,i);else openViewer(d.data,who,text,list.map(function(y){return y.mid}),i,post?{post:post}:null)}}else im.alt="Photo unavailable"}).catch(function(){im.alt="Photo unavailable"})};
-    cell.appendChild(im);if(i===2&&n>3){var mo=h("div",null,"+"+(n-3));mo.style.cssText="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);color:#fff;font-size:1.8rem;font-weight:700;pointer-events:none";cell.appendChild(mo)}g.appendChild(cell);if(io)io.observe(im);else im._load();
+    cell.appendChild(im);
+    var extra=n-lay.cells.length;if(i===lay.cells.length-1&&extra>0){var mo=h("div",null,"+"+extra);mo.style.cssText="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4);color:#fff;font-size:2.1rem;font-weight:700;pointer-events:none";cell.appendChild(mo);
+      cell.onclick=function(){if(post&&window.openPostPhotos)openPostPhotos(post,i)}}
+    g.appendChild(cell);if(io)io.observe(im);else im._load();
   });
   return g;
 }
