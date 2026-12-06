@@ -1086,7 +1086,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">6 Dec 2026 · 07:10</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">6 Dec 2026 · 19:35</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -8312,6 +8312,7 @@ function mkDb(sb){
       l.map.set(n.key,{id:n.id,data:n.data||{},created:n.created_at});emit(l);
     });
   }
+  try{window.__hubSb=sb}catch(e){}
   sb.channel("hub-docs").on("postgres_changes",{event:"*",schema:"public",table:"docs"},handle).subscribe(function(st){
     live=(st==="SUBSCRIBED");
     if(live){if(subbed)reloadAll();subbed=true}
@@ -10482,6 +10483,28 @@ function renderRows(){
   buildNav();
 }
 function setDx(row,dx,anim){row.classList.toggle("drag",!anim);row.style.transform=dx?"translateX("+dx+"px)":""}
+/* "typing…" like WhatsApp: while someone types in a chat, the others see "typing…" under the name and in the chat list.
+   Sent live (nothing is saved); it stops a few seconds after they stop typing or when they send. */
+var TYP={},TYCH=null,TYLAST=0,TYSTOP=null,TYCHAT=null;
+function typingChan(){if(TYCH)return TYCH;var sbc=window.__hubSb;if(!sbc||!sbc.channel)return null;
+  TYCH=sbc.channel("hub-typing",{config:{broadcast:{self:false}}});
+  TYCH.on("broadcast",{event:"t"},function(msg){var p=msg&&msg.payload||{};if(!p.chat||!p.by||p.by===myId)return;
+    TYP[p.chat]=TYP[p.chat]||{};if(p.on)TYP[p.chat][p.by]=Date.now()+6000;else delete TYP[p.chat][p.by];typingRefresh()});
+  TYCH.subscribe();return TYCH}
+function typingPing(chat,on){var ch=typingChan();if(!ch||!chat||chat===BOT_ID)return;var now=Date.now();
+  clearTimeout(TYSTOP);
+  if(on){if(now-TYLAST>2500||TYCHAT!==chat){TYLAST=now;TYCHAT=chat;try{ch.send({type:"broadcast",event:"t",payload:{chat:chat,by:myId,on:true}})}catch(e){}}
+    TYSTOP=setTimeout(function(){typingPing(chat,false)},4000)}
+  else if(TYLAST){TYLAST=0;try{ch.send({type:"broadcast",event:"t",payload:{chat:chat,by:myId,on:false}})}catch(e){}}}
+function typingWho(chat){var m=TYP[chat];if(!m)return "";var now=Date.now(),ids=Object.keys(m).filter(function(k){return m[k]>now});if(!ids.length)return "";
+  var c=(getChats&&getChats().filter(function(x){return x.id===chat})[0])||null;
+  if(c&&c.type==="dm")return "typing…";
+  return ids.map(function(i){return String(mname(i)||"").split(" ")[0]}).join(", ")+(ids.length>1?" are":" is")+" typing…"}
+function typingPaint(){var el=document.getElementById("wasub2");if(!el)return;var t=WA.chat?typingWho(WA.chat):"";el.textContent=t||el.dataset.def||"";el.style.color=t?"#1fa855":"";el.style.fontWeight=t?"600":""}
+var TYTMR=null;
+function typingRefresh(){typingPaint();try{if(!WA.chat){rowSig="";renderList()}}catch(e){}
+  clearTimeout(TYTMR);TYTMR=setTimeout(function(){var any=false,now=Date.now();Object.keys(TYP).forEach(function(k){Object.keys(TYP[k]).forEach(function(b){if(TYP[k][b]<=now)delete TYP[k][b];else any=true})});typingPaint();try{if(!WA.chat){rowSig="";renderList()}}catch(e){}if(any)typingRefresh()},6200)}
+setTimeout(function(){try{typingChan()}catch(e){}},1500);
 function rowEl(c,lp){
   var wr=E("div","wr"),isPin=lp.pin.indexOf(c.id)>=0,isArch=lp.arch.indexOf(c.id)>=0;
   var L=E("div","wact l"),Rr=E("div","wact r");
@@ -10494,7 +10517,9 @@ function rowEl(c,lp){
   var bd=E("div","wbd"),l1=E("div","wl1"),l2=E("div","wl2");
   if(c.type==="bot"){var bb=E("b");bb.appendChild(botName());l1.appendChild(bb)}else{var cb=T("b",null,c.name);if(c.type==="dm"){var ou2=(c.members||[]).filter(function(x){return x!==myId})[0]||myId,vbl=vbadge(ou2,true);if(vbl)cb.appendChild(vbl)}l1.appendChild(cb)}l1.appendChild(T("span",c.unread||c.mark?"un":"",wTime(c.ts)));
   var last=c.last,tx=E("span","tx");
-  if(c.rx){var rq=pv(c.rx.m)||"";if(rq.length>40)rq=rq.slice(0,40)+"…";tx.textContent=(c.rx.by===myId?"You":mname(c.rx.by))+" reacted "+c.rx.emoji+" to \u201C"+rq+"\u201D"}
+  var tyw=typingWho(c.id);
+  if(tyw){tx.textContent=tyw;tx.style.color="#1fa855";tx.style.fontWeight="600"}
+  else if(c.rx){var rq=pv(c.rx.m)||"";if(rq.length>40)rq=rq.slice(0,40)+"…";tx.textContent=(c.rx.by===myId?"You":mname(c.rx.by))+" reacted "+c.rx.emoji+" to \u201C"+rq+"\u201D"}
   else if(last){
     var mine=last.by===myId;
     if(mine&&last.kind!=="sys"&&c.type!=="bot")tx.innerHTML="<span style='display:inline-flex;vertical-align:-3px;margin-right:4px;color:"+(isRead(last,c)?"#34b7f1":"inherit")+"'>"+ic("tick2",18,1.7)+"</span>";
@@ -10814,7 +10839,7 @@ function buildChat(c){
   var tt=E("button","wpill ttl","");tt.type="button";tt.appendChild(avatar(c,"sm"));
   var tb=E("div");tb.style.cssText="min-width:0;text-align:left";if(c.type==="bot"){var bb2=E("b");bb2.style.cssText="display:block;font-weight:600;font-size:1.02rem;min-width:0";bb2.appendChild(botName(true));tb.appendChild(bb2)}else tb.appendChild(T("b",null,c.name));
   var sub=c.type==="bot"?"Automated tips and help":c.type==="family"?"Everyone in the hub":c.type==="group"?c.members.map(mname).join(", "):"tap for contact info";
-  tb.appendChild(T("small",null,sub));tt.appendChild(tb);tt.onclick=function(){info(c)};hd.appendChild(tt);
+  var sbt=T("small",null,sub);sbt.id="wasub2";sbt.dataset.def=sub;tb.appendChild(sbt);tt.appendChild(tb);tt.onclick=function(){info(c)};hd.appendChild(tt);typingPaint();
   var cg=E("div","wpill","");cg.style.gap="14px";
   var v=E("button",null,ic("video",26,1.7)),p=E("button",null,ic("phone",24,1.7));v.type=p.type="button";
   v.setAttribute("aria-label","Video call");p.setAttribute("aria-label","Voice call");
@@ -10876,6 +10901,7 @@ function buildChat(c){
   if(c.type==="bot"){CH.fit=function(){};return}
   function fit(){ta.style.height="40px";if(ta.value&&ta.scrollHeight>44)ta.style.height=Math.min(ta.scrollHeight,120)+"px";var has=!!ta.value.trim();cam.hidden=has;mic.innerHTML=has?ic("send",22):ic("mic",24,1.8);mic.setAttribute("aria-label",has?"Send":"Record voice message")}
   ta.addEventListener("input",fit);fit();
+  ta.addEventListener("input",function(){typingPing(c.id,!!ta.value.trim())});ta.addEventListener("blur",function(){typingPing(c.id,false)});
   ta.addEventListener("keydown",function(e){if(hubEnterKey(e)){e.preventDefault();if(ta.value.trim())sendOrEdit()}});
   mic.onclick=function(){if(ta.value.trim())sendOrEdit();else recStart()};
   stk.onclick=function(){ST.tray=ST.tray?null:"open";renderTray()};
@@ -10920,7 +10946,7 @@ function sendOrEdit(){
   var cc=chatById(ST.chat);
   if(cc&&cc.type==="bot"){ta.value="";CH.fit();var tg0=[];post({text:t}).catch(fail);return}
   toneGate(t,function(v){
-    ta.value="";CH.fit();
+    ta.value="";CH.fit();try{typingPing(WA.chat,false)}catch(e){}
     var tg=cc?mentionIds(v,cc.members.filter(function(id){return id!==myId}).map(function(id){return {user_id:id,name:mname(id)}})):[];
     post(tg.length?{text:v,tags:tg}:{text:v}).catch(fail);
   });
