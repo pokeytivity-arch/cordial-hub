@@ -993,6 +993,8 @@ body.composing .ftool{align-items:center;gap:6px!important;padding:8px 12px calc
 .ftool button>span:not(.fti){display:none}
 .ftool .fti{background:none!important;color:var(--ink,#050505)!important;width:auto!important;height:auto!important}
 .ftool button.on{background:var(--a-bg,#e7f3ff)!important}
+#ftool #fpost2{background:#1877f2!important;min-width:84px}
+#ftool #fpost2:disabled{background:#e4e6eb!important;color:#bcc0c4!important}
 .ftool .fpbtn{margin-left:auto;width:auto!important;height:auto!important;padding:10px 24px!important;border-radius:10px;font-size:1.05rem;color:#fff!important}
 .ftool .fpbtn:disabled{color:#bcc0c4!important;background:var(--bgrey,#e4e6eb)}
 #fpanel{background:#f0f2f5!important}
@@ -1083,7 +1085,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">5 Dec 2026 · 23:35</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">6 Dec 2026 · 06:55</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -1176,7 +1178,7 @@ window.hubGreetShow=function(who,pt,z){
   <div id="ffmenu" class="prtabs" hidden></div>
   <button class="fbar" id="fbar" type="button"><span class="fbav" id="fbav"></span><span class="fbtx">What’s on your mind?</span><span class="fbim" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><rect x="3" y="3" width="18" height="18" rx="3.5" fill="currentColor"/><circle cx="9" cy="9" r="2" fill="#fff"/><path d="M4 18l5-5 3 3 3-4 5 6z" fill="#fff"/></svg></span></button>
   <div class="card" id="fform">
-    <div class="fch"><button class="fcx" id="fcx" type="button" aria-label="Close">&#10005;</button><strong>New post</strong><button class="fpbtn" id="fpost2" type="button" disabled>Post</button></div>
+    <div class="fch"><button class="fcx" id="fcx" type="button" aria-label="Close">&#10005;</button><strong>New post</strong><button class="fpbtn" id="fpost2" type="button" disabled>Next</button></div>
     <div class="fcbody">
       <div class="fcwho"><span class="fbav" id="fcav"></span><div><b id="fcn"></b><div class="fchips"><span class="fchip">&#128101; Family hub</span><span class="fchip" id="fctag" hidden></span></div></div></div>
       <div id="fwrap"><textarea id="ft" maxlength="1000" placeholder="What’s on your mind?" aria-label="Write a post"></textarea></div>
@@ -7188,7 +7190,7 @@ $("#fpost").onclick=async function(){
     await db.collection("posts").add(p);
     note("");cmpReset();closeComposer();
   }catch(e){note(attachErr(e))}
-  btn.textContent="Post";cmpRender();
+  btn.textContent="Next";cmpRender();
 };
 var VIEW=null,PVSET=false;
 function memberName(id){var m=(typeof MEMBERS!=="undefined"?MEMBERS:[]).filter(function(x){return x.user_id===id})[0];return m?m.name:(PROF[id]||"Member")}
@@ -7700,7 +7702,35 @@ function closeComposer(){document.body.classList.remove("composing");CMP.panel="
 (function(){var f=document.getElementById("fform");if(f&&f.parentNode!==document.body)document.body.appendChild(f)})();
 $("#fbar").onclick=openComposer;
 $("#fcx").onclick=closeComposer;
-$("#fpost2").onclick=function(){$("#fpost").click()};
+/* Facebook flow: "Next" shows a review page (preview, audience, tags) with a big blue "Post" button */
+$("#fpost2").onclick=function(){
+  if($("#fpost2").disabled)return;
+  var FBF="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+  var ov=document.createElement("div");ov.id="fcrev";ov.style.cssText="position:fixed;inset:0;z-index:100001;background:var(--bg,#f0f2f5);color:var(--ink,#050505);display:flex;flex-direction:column;font-family:"+FBF;
+  var hd=document.createElement("div");hd.style.cssText="display:flex;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 8px 10px;background:var(--surface,#fff);border-bottom:1px solid var(--line,#e4e6eb);position:relative";
+  var bk=document.createElement("button");bk.type="button";bk.setAttribute("aria-label","Back");bk.innerHTML="<svg width='26' height='26' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M15 5l-7 7 7 7'/></svg>";bk.style.cssText="border:0;background:none;color:inherit;padding:8px;cursor:pointer;display:flex";bk.onclick=function(){ov.remove()};
+  var tt=document.createElement("strong");tt.textContent="New post";tt.style.cssText="position:absolute;left:0;right:0;text-align:center;font-size:1.15rem;pointer-events:none";hd.appendChild(bk);hd.appendChild(tt);ov.appendChild(hd);
+  var body=document.createElement("div");body.style.cssText="flex:1;overflow:auto;padding:16px 0";ov.appendChild(body);
+  /* preview card */
+  var card=document.createElement("div");card.style.cssText="margin:0 16px;background:var(--surface,#fff);border:1px solid var(--line,#e4e6eb);border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.06)";
+  var who=document.querySelector("#fform .fcwho");var top=document.createElement("div");top.style.cssText="display:flex;align-items:center;gap:10px;padding:12px 14px";
+  if(who){var av=who.querySelector(".fbav");if(av){var a2=av.cloneNode(true);a2.style.cssText+=";width:44px;height:44px;flex:none";top.appendChild(a2)}}
+  var nm=document.createElement("div");nm.innerHTML="<div style='font-weight:700'></div><div style='font-size:.85rem;color:var(--muted,#65676b)'>Just now · Family</div>";nm.firstChild.textContent=($("#fcn")&&$("#fcn").textContent)||S.me||"";top.appendChild(nm);card.appendChild(top);
+  var txt=$("#ft").value.trim();if(txt){var tx=document.createElement("div");tx.textContent=txt;tx.style.cssText="padding:0 14px 12px;white-space:pre-wrap;font-size:1.05rem;line-height:1.35";card.appendChild(tx)}
+  var imgs=[].slice.call(document.querySelectorAll("#fform img")).filter(function(i){return !i.closest(".fcwho")&&i.src&&i.naturalWidth!==1});
+  if(imgs.length){var g=document.createElement("div");g.style.cssText="display:grid;gap:2px;grid-template-columns:"+(imgs.length===1?"1fr":"1fr 1fr");imgs.slice(0,4).forEach(function(i){var c=document.createElement("div");c.style.cssText="aspect-ratio:"+(imgs.length===1?"auto":"1/1")+";background:#000 center/cover no-repeat;min-height:"+(imgs.length===1?"0":"0");if(imgs.length===1){var im=document.createElement("img");im.src=i.src;im.style.cssText="width:100%;display:block;max-height:60vh;object-fit:contain;background:#000";c.appendChild(im)}else c.style.backgroundImage="url('"+i.src+"')";g.appendChild(c)});card.appendChild(g)}
+  body.appendChild(card);
+  function row(icon,label,sub,fn){var r=document.createElement("button");r.type="button";r.style.cssText="display:flex;align-items:center;gap:14px;width:100%;border:0;border-bottom:1px solid var(--line,#e4e6eb);background:var(--surface,#fff);color:inherit;font:inherit;padding:16px 18px;cursor:pointer;text-align:left";
+    r.innerHTML="<svg width='26' height='26' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'>"+icon+"</svg><span style='flex:1'><span style='display:block;font-size:1.08rem;font-weight:600'></span><span style='display:block;font-size:.88rem;color:var(--muted,#65676b)'></span></span><svg width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M9 5l7 7-7 7'/></svg>";
+    r.querySelectorAll("span span")[0].textContent=label;r.querySelectorAll("span span")[1].textContent=sub;r.onclick=fn;return r}
+  var list=document.createElement("div");list.style.cssText="margin-top:18px;border-top:1px solid var(--line,#e4e6eb)";body.appendChild(list);
+  list.appendChild(row("<path d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z'/><circle cx='12' cy='12' r='3'/>","Choose audience","Family · everyone in the hub",function(){toast("Posts are shared with the family in the hub only.")}));
+  var nt=(typeof CMP!=="undefined"&&CMP.tags||[]).length;
+  list.appendChild(row("<circle cx='9' cy='8' r='3.5'/><path d='M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6'/><path d='M18 8v6M15 11h6'/>","Tag people",nt?nt+" tagged":"Add Mummy, Daddy or Janet",function(){ov.remove();var t=$("#fb_tag");if(t)t.click()}));
+  var ft=document.createElement("div");ft.style.cssText="padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--surface,#fff);border-top:1px solid var(--line,#e4e6eb)";
+  var pb=document.createElement("button");pb.type="button";pb.textContent="Post";pb.style.cssText="width:100%;border:0;border-radius:12px;background:#1877f2;color:#fff;font:inherit;font-weight:700;font-size:1.15rem;padding:15px;cursor:pointer";
+  pb.onclick=function(){pb.disabled=true;pb.textContent="Posting…";ov.remove();$("#fpost").click()};
+  ft.appendChild(pb);ov.appendChild(ft);document.body.appendChild(ov)};
 /* Facebook layout: Post button to the bottom bar, line icons, and a People / Feeling / Location / Event chip row */
 (function(){try{
   var tool=$("#ftool"),pb=$("#fpost2");if(tool&&pb)tool.appendChild(pb);var fp0=$("#fph");if(tool&&fp0)tool.insertBefore(fp0,tool.firstChild);
