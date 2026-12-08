@@ -1006,6 +1006,11 @@ html[data-kbo] #fbnav{opacity:0!important;pointer-events:none!important}
 #wa .wb.media.mcap .mimg{border-radius:9px 9px 6px 6px}
 body:has(#wa:not([hidden])) #ptr{display:none!important}
 .post .fbtiles{margin-left:-12px!important;margin-right:-12px!important}
+#watyp .typb{display:flex;align-items:center;gap:8px;padding:10px 14px!important;min-height:0}
+#watyp .tyn{font-size:.8rem;font-weight:600;color:#1fa855}#watyp .tyn:empty{display:none}
+#watyp .tyd{display:inline-flex;gap:4px}#watyp .tyd i{width:7px;height:7px;border-radius:50%;background:var(--wmut,#8696a0);animation:tyb 1.2s infinite ease-in-out}
+#watyp .tyd i:nth-child(2){animation-delay:.15s}#watyp .tyd i:nth-child(3){animation-delay:.3s}
+@keyframes tyb{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -1086,7 +1091,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">8 Dec 2026 · 04:20</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">8 Dec 2026 · 20:20</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -10532,7 +10537,16 @@ function typingWho(chat){var m=TYP[chat];if(!m)return "";var now=Date.now(),ids=
   var c=(getChats&&getChats().filter(function(x){return x.id===chat})[0])||null;
   if(c&&c.type==="dm")return "typing…";
   return ids.map(function(i){return String(mname(i)||"").split(" ")[0]}).join(", ")+(ids.length>1?" are":" is")+" typing…"}
-function typingPaint(){var el=document.getElementById("wasub2");if(!el)return;var t=WA.chat?typingWho(WA.chat):"";el.textContent=t||el.dataset.def||"";el.style.color=t?"#1fa855":"";el.style.fontWeight=t?"600":""}
+function typingPaint(){var t=WA.chat?typingWho(WA.chat):"";
+  var el=document.getElementById("wasub2");if(el){el.textContent=t||el.dataset.def||"";el.style.color=t?"#1fa855":"";el.style.fontWeight=t?"600":""}
+  /* inside the conversation: a "typing" bubble with moving dots at the bottom, like WhatsApp */
+  var L=document.getElementById("wamsgs"),b=document.getElementById("watyp");
+  if(!L){if(b)b.remove();return}
+  if(t){var near=L.scrollHeight-L.scrollTop-L.clientHeight<140;
+    if(!b){b=E("div","wm tail");b.id="watyp";b.innerHTML="<div class='wb typb'><span class='tyn'></span><span class='tyd'><i></i><i></i><i></i></span></div>"}
+    var c=(getChats().filter(function(x){return x.id===WA.chat})[0])||{};b.querySelector(".tyn").textContent=c.type==="dm"?"":t.replace(/ (is|are) typing…$/,"");
+    if(b.parentNode!==L||L.lastChild!==b)L.appendChild(b);if(near)L.scrollTop=L.scrollHeight}
+  else if(b)b.remove()}
 var TYTMR=null;
 function typingRefresh(){typingPaint();try{if(!WA.chat){rowSig="";renderList()}}catch(e){}
   clearTimeout(TYTMR);TYTMR=setTimeout(function(){var any=false,now=Date.now();Object.keys(TYP).forEach(function(k){Object.keys(TYP[k]).forEach(function(b){if(TYP[k][b]<=now)delete TYP[k][b];else any=true})});typingPaint();try{if(!WA.chat){rowSig="";renderList()}}catch(e){}if(any)typingRefresh()},6200)}
@@ -11088,6 +11102,7 @@ function renderChat(force){
   L.scrollTop=atEnd?L.scrollHeight:prev;
   renderPinBar();
   if(!document.hidden)markRead(id);
+  try{typingPaint()}catch(e){}
 }
 function wpins(id){var n=Date.now();return (S.pins||[]).filter(function(p){return p.until>n&&(p.chat||"family")===id}).sort(function(a,b){return b.ts-a.ts})}
 function wpinned(mid){var n=Date.now();return (S.pins||[]).some(function(p){return p.msg===mid&&p.until>n})}
