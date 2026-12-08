@@ -1086,7 +1086,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">6 Dec 2026 · 19:35</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">8 Dec 2026 · 04:20</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -2461,7 +2461,12 @@ function stkAddDlg(opt){
     er.hidden=true;res.textContent="";
     var files=Array.prototype.slice.call(fi.files),txt=ta.value.trim();
     if(!files.length&&!txt){er.textContent="Add a photo of the receipt or items first.";er.hidden=false;return}
-    go.disabled=true;go.textContent="Cordial is reading…";
+    go.disabled=true;go.textContent="Checking…";
+    var dchk=await hubDupCheck(files),dups=dchk.filter(function(x){return x.hit});
+    if(dups.length){er.textContent=dups.map(function(x){return hubDupMsg(x.hit,x.file.name)}).join(" ");er.hidden=false;
+      files=files.filter(function(f,ix){return !dchk[ix].hit});if(!files.length&&!txt){go.disabled=false;go.textContent="Read it";return}}
+    window.__rcptHashes=dchk.filter(function(x){return !x.hit&&x.hash}).map(function(x){return x.hash});
+    go.textContent="Cordial is reading…";
     try{
       var imgs=[],thumbs=[],hires=[];for(var i=0;i<files.length;i++){if(/pdf/i.test(files[i].type)){if(files[i].size>30*1048576)throw {pdfbig:1};go.textContent="Uploading "+String(files[i].name||"PDF").slice(0,24)+"…";var pth=await upload("docs",files[i],"receipt.pdf");thumbs.push({file:files[i],path:pth});
           /* the pages go to Cordial as pictures so it can point at each product photo; if that fails, Cordial reads the PDF itself */
@@ -2489,6 +2494,15 @@ function stkAddDlg(opt){
       var items=[],mg={},cur=j.currency||"NGN",foreign=cur!=="NGN",fxR=foreign&&j.fx&&j.fx.rate>0?j.fx.rate:0;(j.items||[]).forEach(function(it){var g=stkNorm(it.name)+"|"+stkNorm(it.brand)+"|"+(it.price==null?"":it.price)+(it.clothing?"|"+stkNorm(it.size)+"|"+stkNorm(it.color):"");if(mg[g]){mg[g].qty=(mg[g].qty||1)+(it.qty||1);if(it.clothing)mg[g].pieces=(mg[g].pieces||1)+(it.pieces||it.qty||1);mg[g].merged=1}else{mg[g]=Object.assign({},it);items.push(mg[g])}});
       if(!items.length){er.textContent="Cordial didn’t find any items. Try a clearer photo of the receipt, or type what you bought in the box.";er.hidden=false;go.disabled=false;go.textContent="Read it";return}
       res.appendChild(h("b",null,"Found "+items.length+(items.length===1?" item":" items")+(j.store?" from "+j.store:"")+(j.total!=null?" · total "+fxShow(j.total,cur,fxR):"")+(fxR?" at "+stkMoney(fxR)+" per "+cloCur(cur).trim()+"1 today":"")+". "+(items.some(function(it){return it.clothing})?"Check the type, size and pieces of the clothes":"Check the days each lasts")+", untick anything you don’t want."));
+      /* same receipt added before (e.g. a new screenshot of it)? same shop, same date and same total, or the same items on the same day */
+      var dupR=(function(){var tot=j.total!=null?Math.round(+j.total):null,dt=j.date||"",stn=stkNorm(j.store||""),nms=items.map(function(it){return stkNorm(it.name)}).filter(Boolean).sort().join("|");
+        var hit=null;var byKey={};(S.xo||[]).forEach(function(x){if(x.removed||!(x.kind==="supply"||x.kind==="clothes")||!x.date)return;var k=x.date+"#"+stkNorm(x.store||"");(byKey[k]=byKey[k]||[]).push(x)});
+        Object.keys(byKey).forEach(function(k){if(hit)return;var g=byKey[k],x0=g[0];if(dt&&x0.date!==dt)return;
+          var sameShop=stn&&stkNorm(x0.store||"")===stn,sum=g.reduce(function(a,x){return a+(+x.price||0)},0),gn=g.map(function(x){return stkNorm(x.name)}).filter(Boolean).sort().join("|");
+          if((sameShop&&tot!=null&&Math.abs(sum-tot)<=Math.max(1,tot*0.02))||(nms&&gn===nms&&g.length>=2))hit={date:x0.date,store:x0.store||"",n:g.length,kind:x0.kind}});
+        return hit})();
+      if(dupR){var dw0=h("div");dw0.style.cssText="background:#fde8e8;color:#9b1c1c;border-radius:10px;padding:10px 12px;margin:8px 0;font-weight:600";
+        dw0.textContent="⚠️ This receipt looks like one already added: "+(dupR.store?dupR.store+", ":"")+new Date(dupR.date+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})+" ("+dupR.n+" items in "+(dupR.kind==="clothes"?"Clothes":"Supplies")+"). Cordial won’t add it again unless you say so.";res.appendChild(dw0)}
       var when=h("label",null,"Bought on");var wd=h("input");wd.type="date";wd.value=j.date||key(new Date());when.appendChild(wd);res.appendChild(when);
       var rows=[];
       items.forEach(function(it){
@@ -2566,6 +2580,7 @@ function stkAddDlg(opt){
       var goTxt=rows.every(function(r){return r.clo})?"Add to Clothes":rows.some(function(r){return r.clo})?"Add to Clothes and Supplies":"Add to Supplies";
       go.textContent=goTxt;go.disabled=false;
       go.onclick=async function(){
+        if(dupR&&!confirm("This receipt looks like one already added ("+(dupR.store?dupR.store+", ":"")+dupR.date+"). Add it again anyway?"))return;
         var pick=rows.filter(function(r){return r.cb.checked&&r.nm.value.trim()});if(!pick.length){er.textContent="Tick at least one item.";er.hidden=false;return}
         /* recording money needs proof: the purchase receipt, and for a reimbursement the transfer receipt for exactly the amount */
         var exAmt=parseFloat(ai.value),exOrig=null,rcs=[],rchk=null;if(fxR&&exAmt>0){exOrig=exAmt;exAmt=Math.round(exAmt*fxR)}
@@ -2594,8 +2609,8 @@ function stkAddDlg(opt){
           var nClo=0,nSup=0;
           for(var n=0;n<pick.length;n++){var p=pick[n],it=p.it,id=(p.clo?"clo_":"sup_")+Date.now().toString(36)+n+Math.random().toString(36).slice(2,5);
             if(p.clo){nClo++;var phP=null;if(p.ph&&p.ph.photo){try{phP=await upload("docs",await (await fetch(p.ph.photo)).blob(),"clothes.jpg")}catch(e){phP=null}}
-              await xtDoc(id,{photoPath:phP,photo:phP?1:0,kind:"clothes",date:key(new Date(base)),name:p.nm.value.trim(),brand:it.brand||"",cat:p.ccs.value,size:p.csz.value.trim(),pieces:Math.max(1,parseInt(p.cpc.value,10)||1),color:p.ccol.value.trim(),qty:it.qty||1,price:it.price,cur:cur,fx:fxR||null,store:j.store||"",ts:base,by:myId,rcpt:paths,added:Date.now()});continue}
-            nSup++;await xtDoc(id,{kind:"supply",date:key(new Date(base)),name:p.nm.value.trim(),brand:it.brand||"",qty:it.qty||1,unit:it.unit||"",size:it.size||"",price:it.price,store:j.store||"",cur:cur,fx:fxR||null,section:it.section||"",days:parseInt(p.di.value,10)||0,ts:base,by:myId,rcpt:paths,photo:0,added:Date.now()})}
+              await xtDoc(id,{rcptHash:window.__rcptHashes||[],photoPath:phP,photo:phP?1:0,kind:"clothes",date:key(new Date(base)),name:p.nm.value.trim(),brand:it.brand||"",cat:p.ccs.value,size:p.csz.value.trim(),pieces:Math.max(1,parseInt(p.cpc.value,10)||1),color:p.ccol.value.trim(),qty:it.qty||1,price:it.price,cur:cur,fx:fxR||null,store:j.store||"",ts:base,by:myId,rcpt:paths,added:Date.now()});continue}
+            nSup++;await xtDoc(id,{rcptHash:window.__rcptHashes||[],kind:"supply",date:key(new Date(base)),name:p.nm.value.trim(),brand:it.brand||"",qty:it.qty||1,unit:it.unit||"",size:it.size||"",price:it.price,store:j.store||"",cur:cur,fx:fxR||null,section:it.section||"",days:parseInt(p.di.value,10)||0,ts:base,by:myId,rcpt:paths,photo:0,added:Date.now()})}
           var exMsg="";
           if(exSel.value&&me){
             var amt=exAmt;
@@ -2621,7 +2636,7 @@ function stkAddDlg(opt){
                   var xrec=withShare({cat:pc,ts:Date.now(),desc:desc,amount:a2,by:payer,date:key(new Date(base)),proof:pr,fromSupplies:1,addedBy:myId},"exp");if(o2!=null){xrec.origCur=cur;xrec.origAmount=o2;xrec.fxRate=fxR}
                   if(paths.length>1)xrec.proofs=paths.map(pft);
                   if(exSel.value==="reimb"){xrec.reimbAt=Date.now();xrec.reimbBy=myId;xrec.reimbReceipts=rcs;xrec.reimbCheck=rchk;var rd2=(rchk&&rchk.read)||{};xrec.reimbRead={amount:typeof rd2.amount==="number"?rd2.amount:null,date:rd2.date||"",narration:rd2.narration||"",payee:rd2.payee||""}}
-                  await db.collection("expenses").add(xrec);done.push((pc==="clothes"?"Clothes ":"Supplies ")+money(a2));
+                  xrec.rcptHash=window.__rcptHashes||[];await db.collection("expenses").add(xrec);done.push((pc==="clothes"?"Clothes ":"Supplies ")+money(a2));
                 }
                 exMsg=(exSel.value==="reimb"?" Saved in Expenses as a reimbursement to "+othN:" Saved in Expenses as your contribution")+(done.length>1?" ("+done.join(" + ")+").":".");
               }
@@ -3163,7 +3178,7 @@ async function stkFromFiles(files,date){
     var r=await fetch("/api/cordial",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tk},body:JSON.stringify({stock:{text:"",images:imgs}})});if(!r.ok)return;
     var j=await r.json(),base=Math.min(Date.now(),new Date((j.date||date||key(new Date()))+"T12:00:00").getTime()),n=0;
     for(var k=0;k<(j.items||[]).length;k++){var it=j.items[k];if(it.clothing)continue;if(stkDupOf(it.name,base,it.price,j.store||""))continue;
-      await xtDoc("sup_"+Date.now().toString(36)+k+Math.random().toString(36).slice(2,5),{kind:"supply",date:key(new Date(base)),name:it.name,brand:it.brand||"",qty:it.qty||1,unit:it.unit||"",size:it.size||"",price:it.price,store:j.store||"",section:it.section||"",days:it.lasts_days||0,ts:base,by:myId,rcpt:[],photo:0,added:Date.now(),fromExp:true});n++}
+      await xtDoc("sup_"+Date.now().toString(36)+k+Math.random().toString(36).slice(2,5),{rcptHash:window.__rcptHashes||[],kind:"supply",date:key(new Date(base)),name:it.name,brand:it.brand||"",qty:it.qty||1,unit:it.unit||"",size:it.size||"",price:it.price,store:j.store||"",section:it.section||"",days:it.lasts_days||0,ts:base,by:myId,rcpt:[],photo:0,added:Date.now(),fromExp:true});n++}
     if(n){note("Added "+n+(n===1?" item":" items")+" from the receipt to Supplies.");setTimeout(function(){note("")},3000)}
   }catch(e){}
 }
@@ -3181,11 +3196,27 @@ function renderXtra(){
   safe(xtShop)();safe(xtChk)();safe(chkWatch)();safe(xtSup)();safe(xtFee)();
 }
 
+/* ---------- Duplicate receipts ----------
+   Every uploaded receipt/document gets a fingerprint of its exact bytes. Uploading the same file again is stopped, with a note
+   saying where it already is. If the earlier one was removed, it can be uploaded again. */
+async function hubFileHash(f){try{if(!(window.crypto&&crypto.subtle&&f&&f.arrayBuffer))return "";var b=await f.arrayBuffer();var d=await crypto.subtle.digest("SHA-256",b);return Array.prototype.map.call(new Uint8Array(d),function(x){return ("0"+x.toString(16)).slice(-2)}).join("")}catch(e){return ""}}
+function hubHashFind(hash){if(!hash)return null;var hit=null;
+  function look(rec,where,title,when){if(hit||!rec||rec.removed)return;var js;try{js=JSON.stringify(rec)}catch(e){return}if(js.indexOf(hash)<0)return;
+    hit={where:where,title:title||"",ts:when||rec.ts||0}}
+  (S.xo||[]).forEach(function(x){if(x.kind==="rhash")return;var w={sup:"Support",feex:"School fees",medbill:"Medical",clothes:"Clothes",supply:"Supplies"}[x.kind]||"Expenses and Support";look(x,w,x.title||x.name||x.what||x.desc||"",rcDateMs(x.date)||x.ts)});
+  (S.exp||[]).forEach(function(x){look(x,"Expenses",x.desc||"",rcDateMs(x.date)||x.ts)});
+  (S.docs||[]).forEach(function(d){look(d,"Documents",d.title||d.name||"",d.ts)});
+  return hit}
+function hubDupMsg(hit,name){var d=hit.ts?new Date(hit.ts).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):"";
+  return "“"+String(name||"This file").slice(0,60)+"” was already uploaded"+(hit.where?" in "+hit.where:"")+(hit.title?" ("+String(hit.title).slice(0,60)+(d?", "+d:"")+")":d?" on "+d:"")+". Cordial didn’t upload it again."}
+async function hubDupCheck(files){var out=[];for(var i=0;i<files.length;i++){var hs=await hubFileHash(files[i]),hit=hubHashFind(hs);out.push({file:files[i],hash:hs,hit:hit})}return out}
 async function xtUp(file){
+  var hsh=await hubFileHash(file),dup=hubHashFind(hsh);
+  if(dup){var msg=hubDupMsg(dup,file.name);try{alert(msg)}catch(e){}throw {message:msg,dup:true}}
   var blob=file,name=file.name||"file",type=file.type||"application/octet-stream";
   if(/^image\//.test(type)){try{var sh=await shrinkBlob(file);blob=sh.blob;type="image/jpeg";name=(file.name||"photo").replace(/\.[^.]*$/,"")+".jpg"}catch(e){}}
   var path=await upload("docs",blob,name);
-  return {path:path,name:name,type:type,size:blob.size||file.size,ts:Date.now(),by:myId||""};
+  return {path:path,name:name,type:type,size:blob.size||file.size,ts:Date.now(),by:myId||"",hash:hsh||undefined};
 }
 function rcDateMs(d){if(!/^\d{4}-\d{2}-\d{2}$/.test(d||""))return 0;var t=new Date(d+"T12:00:00").getTime();return (t&&t<=Date.now()+86400000&&t>Date.now()-63072000000)?t:0}
 function rcLabel(read,fb){
@@ -7042,11 +7073,12 @@ $("#dup").onclick=async function(){
   try{
     for(var fi=0;fi<fl.length;fi++){
       var f=fl[fi],tt=t&&fl.length>1?t+" ("+(fi+1)+")":t;
+      var dhs=await hubFileHash(f),dhit=hubHashFind(dhs);if(dhit){try{alert(hubDupMsg(dhit,f.name))}catch(e){}continue}
       btn.textContent=fl.length>1?"Uploading "+(fi+1)+" of "+fl.length+"…":"Uploading…";
       var chk=await aiVerify(f,{slot:"docs",kind:"document",title:tt||f.name,category:$("#dcat").value,date:key(new Date())});
       var rdt=rcDateMs(chk&&chk.read&&chk.read.date),rinfo=chk&&chk.read||{};
       var nn=stdName($("#dcat").value,tt||(rinfo.payee||""),f.name,rdt?key(new Date(rdt)):null),path=await upload("docs",f,nn);
-      var drec=withShare({title:tt||(rinfo.payee&&rinfo.amount?rinfo.payee+" · "+money(rinfo.amount):nn),docdate:rdt?key(new Date(rdt)):null,cat:$("#dcat").value,path:path,name:nn,orig:f.name,type:f.type||"application/octet-stream",size:f.size,by:myId||"",ts:Date.now()+fi,aicheck:chk},"docs");if(chk.status==="review")drec.review={state:"pending"};
+      var drec=withShare({title:tt||(rinfo.payee&&rinfo.amount?rinfo.payee+" · "+money(rinfo.amount):nn),docdate:rdt?key(new Date(rdt)):null,cat:$("#dcat").value,path:path,name:nn,orig:f.name,hash:dhs||undefined,type:f.type||"application/octet-stream",size:f.size,by:myId||"",ts:Date.now()+fi,aicheck:chk},"docs");if(chk.status==="review")drec.review={state:"pending"};
       await db.collection("documents").add(drec);
     }
     $("#df").value="";$("#dt").value="";note("");
