@@ -1007,7 +1007,7 @@ html[data-kbo] #fbnav{opacity:0!important;pointer-events:none!important}
 body:has(#wa:not([hidden])) #ptr{display:none!important}
 .post .fbtiles{margin-left:-12px!important;margin-right:-12px!important}
 #watyp .typb{display:flex;align-items:center;gap:8px;padding:10px 14px!important;min-height:0}
-#watyp .tyn{font-size:.8rem;font-weight:600;color:#1fa855}#watyp .tyw{font-style:italic;color:var(--wmut,#8696a0);animation:tyf 1.4s infinite ease-in-out}@keyframes tyf{0%,100%{opacity:.55}50%{opacity:1}}#watyp .tyn:empty{display:none}
+#watyp .tyn{font-size:.8rem;font-weight:600;color:#1fa855}#watyp .tyn:empty{display:none}
 #watyp .tyd{display:inline-flex;gap:4px}#watyp .tyd i{width:7px;height:7px;border-radius:50%;background:var(--wmut,#8696a0);animation:tyb 1.2s infinite ease-in-out}
 #watyp .tyd i:nth-child(2){animation-delay:.15s}#watyp .tyd i:nth-child(3){animation-delay:.3s}
 @keyframes tyb{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
@@ -1091,7 +1091,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">8 Dec 2026 · 23:45</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">8 Dec 2026 · 23:50</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -10543,7 +10543,7 @@ function typingPaint(){var t=WA.chat?typingWho(WA.chat):"";
   var L=document.getElementById("wamsgs"),b=document.getElementById("watyp");
   if(!L){if(b)b.remove();return}
   if(t){var near=L.scrollHeight-L.scrollTop-L.clientHeight<140;
-    if(!b){b=E("div","wm tail");b.id="watyp";b.innerHTML="<div class='wb typb'><span class='tyn'></span><span class='tyw'>typing…</span></div>"}
+    if(!b){b=E("div","wm tail");b.id="watyp";b.innerHTML="<div class='wb typb'><span class='tyn'></span><span class='tyd'><i></i><i></i><i></i></span></div>"}
     var c=(getChats().filter(function(x){return x.id===WA.chat})[0])||{};b.querySelector(".tyn").textContent=c.type==="dm"?"":t.replace(/ (is|are) typing…$/,"");
     if(b.parentNode!==L||L.lastChild!==b)L.appendChild(b);if(near)L.scrollTop=L.scrollHeight}
   else if(b)b.remove()}
