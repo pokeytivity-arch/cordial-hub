@@ -1091,7 +1091,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">9 Dec 2026 · 06:20</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">9 Dec 2026 · 06:30</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -11030,7 +11030,8 @@ function buildChat(c){
   chatEl.textContent="";CH={};
   var hd=E("div","wch");
   var others=totalUnread();
-  var bk=pill(ic("back",22)+(others?"<span style='font-weight:600'>"+others+"</span>":""),closeChat);hd.appendChild(bk);
+  /* back: first close the + menu (or message menu) if it is open; a second tap leaves the chat */
+  var bk=pill(ic("back",22)+(others?"<span style='font-weight:600'>"+others+"</span>":""),function(){var sh0=document.getElementById("sheet");if(sh0&&!sh0.hidden&&sh0.classList.contains("watray2")){closeSheet();return}if(menuEl){closeMenu();return}closeChat()});hd.appendChild(bk);
   var tt=E("button","wpill ttl","");tt.type="button";tt.appendChild(avatar(c,"sm"));
   var tb=E("div");tb.style.cssText="min-width:0;text-align:left";if(c.type==="bot"){var bb2=E("b");bb2.style.cssText="display:block;font-weight:600;font-size:1.02rem;min-width:0";bb2.appendChild(botName(true));tb.appendChild(bb2)}else tb.appendChild(T("b",null,c.name));
   var sub=c.type==="bot"?"Automated tips and help":c.type==="family"?"Everyone in the hub":c.type==="group"?c.members.map(mname).join(", "):"tap for contact info";
