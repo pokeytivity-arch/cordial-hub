@@ -1091,7 +1091,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">9 Dec 2026 · 05:30</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">9 Dec 2026 · 05:15</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -6076,7 +6076,7 @@ function askCaption(files){
     /* bottom */
     var bt=document.createElement("div");bt.style.cssText="padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#0b0b0b 30%);display:flex;flex-direction:column;gap:10px";
     var st=document.createElement("div");st.style.cssText="display:flex;gap:6px;justify-content:center;overflow-x:auto;scrollbar-width:none;padding:2px 0";
-    var addIn=document.createElement("input");addIn.type="file";addIn.accept="image/*";addIn.multiple=true;addIn.hidden=true;o.appendChild(addIn);
+    var addIn=document.createElement("input");addIn.type="file";addIn.accept="image/*";addIn.multiple=true;addIn.style.cssText="position:absolute;width:1px;height:1px;opacity:0;left:-9999px;top:0";o.appendChild(addIn);
     addIn.onchange=function(){Array.prototype.forEach.call(addIn.files||[],function(f){if(/^image\//.test(f.type)){files.push(f);urls.push(URL.createObjectURL(f));caps.push("")}});addIn.value="";build();go(urls.length-1)};
     function strip(){st.textContent="";if(urls.length<2&&false)return;
       urls.forEach(function(u,i){var t=document.createElement("button");t.type="button";t.setAttribute("aria-label","Photo "+(i+1));t.style.cssText="flex:none;width:52px;height:52px;border-radius:9px;padding:0;overflow:hidden;cursor:pointer;background:#222 center/cover no-repeat;border:"+(i===cur?"2.5px solid #fff":"2.5px solid transparent")+";position:relative;opacity:"+(i===cur?"1":".75");t.style.backgroundImage="url('"+u+"')";
@@ -6085,6 +6085,8 @@ function askCaption(files){
       var ad=document.createElement("button");ad.type="button";ad.setAttribute("aria-label","Add photos");ad.innerHTML=sv("<path d='M12 5v14M5 12h14'/>",22);ad.style.cssText="flex:none;width:52px;height:52px;border-radius:9px;border:1.5px dashed rgba(255,255,255,.5);background:none;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer";ad.onclick=function(){addIn.click()};st.appendChild(ad)}
     var cw=document.createElement("div");cw.style.cssText="display:flex;align-items:center;gap:10px;background:#1f1f1f;border-radius:999px;padding:0 14px;height:50px";
     cw.innerHTML=sv("<rect x='3' y='5' width='14' height='14' rx='3'/><path d='M21 9v8a3 3 0 0 1-3 3H8'/><path d='M10 9v6M7 12h6'/>",22);cw.firstChild.style.cssText="flex:none;opacity:.85";
+    /* the icon at the start of the caption box adds more photos, like WhatsApp */
+    var addb=document.createElement("button");addb.type="button";addb.setAttribute("aria-label","Add photos");addb.style.cssText="border:0;background:none;color:#fff;padding:6px;margin-left:-6px;display:flex;cursor:pointer;flex:none";addb.appendChild(cw.firstChild);cw.insertBefore(addb,cw.firstChild);addb.onclick=function(e){e.preventDefault();addIn.click()};
     var cap=document.createElement("input");cap.type="text";cap.maxLength=1000;cap.placeholder="Add a caption…";cap.enterKeyHint="send";cap.style.cssText="flex:1;min-width:0;border:0;background:none;color:#fff;font:inherit;font-size:17px;outline:0;height:100%";
     cap.oninput=function(){caps[cur]=cap.value};cap.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();send()}};cw.appendChild(cap);
     var row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:10px";
