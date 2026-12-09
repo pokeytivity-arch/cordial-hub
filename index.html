@@ -1091,7 +1091,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">9 Dec 2026 · 06:10</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">9 Dec 2026 · 06:20</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -6349,6 +6349,7 @@ $("#fdoc").onchange=async function(){
 /* share sheet */
 function openSheet(build){var sh=$("#sheet");sh.textContent="";sh.classList.remove("watray2");build(sh);sh.hidden=false;$("#sheetbg").hidden=false}
 function closeSheet(){$("#sheet").hidden=true;$("#sheetbg").hidden=true;waTrayClose()}
+document.addEventListener("visibilitychange",function(){if(document.hidden)return;try{var sh0=$("#sheet");if(sh0&&!sh0.hidden&&sh0.classList.contains("watray2")&&!(window.WA&&WA.open))closeSheet()}catch(e){}});
 /* WhatsApp tray: sits under the message box like WhatsApp; the box keeps its blinking cursor and + turns into a keyboard button */
 var KBD_SVG="<svg viewBox='0 0 24 24' width='26' height='26' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round'><rect x='2.5' y='5.5' width='19' height='13' rx='3'/><path d='M6 9.5h.01M9 9.5h.01M12 9.5h.01M15 9.5h.01M18 9.5h.01M6 12.5h.01M9 12.5h.01M12 12.5h.01M15 12.5h.01M18 12.5h.01M8 15.5h8'/></svg>";
 function waTrayOpen(sh){
@@ -12096,6 +12097,9 @@ function open(tab){
 }
 function close(){
   if(ST.chat)closeChat();
+  /* leaving the chats closes anything still open from them (the + menu, message menu) */
+  try{var sh0=document.getElementById("sheet");if(sh0&&!sh0.hidden&&sh0.classList.contains("watray2"))closeSheet()}catch(e){}
+  try{var mm=document.getElementById("wamenu");if(mm)mm.remove()}catch(e){}
   WA.open=false;root.hidden=true;document.body.style.overflow="";
 }
 function go(tab){var ret={tab:ST.tab,stack:ST.stack.slice()};window.__callFrom=(tab==="call")?1:0;close();window.WA_BYPASS=true;try{showTab(tab)}finally{window.WA_BYPASS=false}window.__waRet=ret;if(window.waSubSync)waSubSync()}
