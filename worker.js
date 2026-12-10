@@ -12,6 +12,7 @@ import feed_extra from "./netlify/functions/feed-extra.js";
 import feed from "./netlify/functions/feed.js";
 import invite from "./netlify/functions/invite.js";
 import jaas_token from "./netlify/functions/jaas-token.js";
+import daily_token from "./netlify/functions/daily-token.js";
 import live_check from "./netlify/functions/live-check.js";
 import push from "./netlify/functions/push.js";
 import recap from "./netlify/functions/recap.js";
@@ -29,7 +30,7 @@ import zoom_webhook from "./netlify/functions/zoom-webhook.js";
 
 const FN = {
   "call-reminders": call_reminders, cordial, "daily-feed": daily_feed, "evening-recap": evening_recap,
-  "extra-check": extra_check, "feed-extra": feed_extra, feed, invite, "jaas-token": jaas_token,
+  "extra-check": extra_check, "feed-extra": feed_extra, feed, invite, "jaas-token": jaas_token, "daily-token": daily_token,
   "live-check": live_check, push, recap, reschedule, shoplatest, "story-cleanup": story_cleanup, summary,
   "task-reminders": task_reminders, "unseen-reminder": unseen_reminder, "zoom-auto": zoom_auto, "zoom-backfill": zoom_backfill,
   "zoom-signature": zoom_signature, "zoom-sync": zoom_sync, "zoom-webhook": zoom_webhook,

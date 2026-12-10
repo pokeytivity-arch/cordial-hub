@@ -1091,7 +1091,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">9 Dec 2026 · 06:30</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">10 Dec 2026 · 05:00</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -6588,6 +6588,64 @@ function jaasWarm(room){
 window.jaasWarm=jaasWarm;
 /* load the call software quietly a few seconds after the hub opens, so the first call starts quicker */
 setTimeout(function(){try{var aid=localStorage.getItem("hubJaasApp");if(aid)loadJitsi("8x8.vc","/"+aid+"/").catch(function(){})}catch(e){}},6000);
+/* ---------- Daily (daily.co) calls: light and quick to connect. Used when DAILY_API_KEY is set on the server;
+   otherwise (or if Daily can't be reached) the hub falls back to the Jitsi calls above. ---------- */
+var DSCR=null,DWARM={};
+function loadDaily(){if(window.DailyIframe)return Promise.resolve();if(DSCR)return DSCR;
+  DSCR=new Promise(function(res,rej){var sc=document.createElement("script");sc.src="https://unpkg.com/@daily-co/daily-js";sc.crossOrigin="anonymous";sc.onload=function(){window.DailyIframe?res():rej(new Error("daily"))};sc.onerror=function(){DSCR=null;rej(new Error("load"))};document.head.appendChild(sc)});return DSCR}
+function dailyWarm(room,audio){
+  if(!room)return Promise.resolve(null);var w=DWARM[room];if(w&&Date.now()-w.t<240000)return w.p;
+  try{if(localStorage.getItem("hubDaily")==="1")loadDaily().catch(function(){})}catch(e){}
+  var p=(async function(){try{
+    var ss=await sb.auth.getSession();var tk=ss&&ss.data&&ss.data.session&&ss.data.session.access_token;if(!tk)return null;
+    var r=await fetch("/api/daily-token",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tk},body:JSON.stringify({room:room,audio:!!audio})});
+    if(!r.ok){if(r.status===501)try{localStorage.removeItem("hubDaily")}catch(e){}return null}
+    var j=await r.json();if(j&&j.url&&j.token){try{localStorage.setItem("hubDaily","1")}catch(e){}loadDaily().catch(function(){});return j}return null
+  }catch(e){delete DWARM[room];return null}})();
+  DWARM[room]={t:Date.now(),p:p};return p}
+window.dailyWarm=dailyWarm;
+setTimeout(function(){try{if(localStorage.getItem("hubDaily")==="1")loadDaily().catch(function(){})}catch(e){}},6000);
+/* our own call screen for Daily: the other person big, you small in the corner; sound plays through hidden audio players */
+async function dailyJoin(c,dj,mount,micb,camb){
+  await loadDaily();
+  var co=window.DailyIframe.createCallObject({subscribeToTracksAutomatically:true,dailyConfig:{useDevicePreferenceCookies:false}});
+  var big="remote",ended=false;
+  mount.innerHTML="";mount.style.background="#0b141a";
+  var rv=document.createElement("video");rv.autoplay=true;rv.playsInline=true;rv.setAttribute("playsinline","");rv.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0b141a";
+  var lv=document.createElement("video");lv.autoplay=true;lv.playsInline=true;lv.muted=true;lv.setAttribute("playsinline","");lv.style.cssText="position:absolute;right:12px;top:calc(80px + env(safe-area-inset-top,0px));width:110px;height:160px;object-fit:cover;border-radius:14px;background:#1f2c34;box-shadow:0 4px 16px rgba(0,0,0,.4);z-index:3;transform:scaleX(-1)";
+  lv.onclick=function(){big=big==="remote"?"local":"remote";paint()};
+  var auds=document.createElement("div");auds.style.display="none";
+  mount.appendChild(rv);mount.appendChild(lv);mount.appendChild(auds);
+  function trk(p,kind){var t=p&&p.tracks&&p.tracks[kind];return t&&t.state==="playable"?t.persistentTrack||t.track:null}
+  function setSrc(el,track){var cur=el.srcObject&&el.srcObject.getTracks()[0];if(track===cur)return;el.srcObject=track?new MediaStream([track]):null;if(track){var pr=el.play();if(pr&&pr.catch)pr.catch(function(){})}}
+  function paint(){if(ended)return;var ps=co.participants()||{},me=ps.local,others=Object.keys(ps).filter(function(k){return k!=="local"}).map(function(k){return ps[k]});
+    var ov=others[0]?trk(others[0],"video"):null,mv=me?trk(me,"video"):null;
+    var bigT=big==="remote"?ov:mv,smallT=big==="remote"?mv:ov;
+    setSrc(rv,bigT);setSrc(lv,smallT);rv.style.display=bigT?"block":"none";lv.style.display=smallT?"block":"none";
+    rv.style.transform=big==="local"?"scaleX(-1)":"";lv.style.transform=big==="local"?"":"scaleX(-1)";
+    /* remote sound */
+    var want={};others.forEach(function(p){var a=trk(p,"audio");if(a){want[p.session_id]=1;var el=auds.querySelector("[data-s='"+p.session_id+"']");if(!el){el=document.createElement("audio");el.autoplay=true;el.setAttribute("playsinline","");el.dataset.s=p.session_id;auds.appendChild(el)}setSrc(el,a)}});
+    Array.prototype.forEach.call(auds.children,function(el){if(!want[el.dataset.s])el.remove()});
+    if(me){micb.innerHTML=me.audio?JI.mic:JI.micoff;micb.classList.toggle("off",!me.audio);camb.innerHTML=me.video?JI.cam:JI.camoff;camb.classList.toggle("off",!me.video)}
+    /* show the avatar screen only while there is no video to look at */
+    var avs=JC&&JC.querySelector("#jcav");if(avs)avs.style.display=(bigT||smallT)?"none":"";}
+  var A={_daily:co,
+    executeCommand:function(cmd){if(cmd==="toggleAudio")co.setLocalAudio(!co.localAudio());else if(cmd==="toggleVideo")co.setLocalVideo(!co.localVideo());else if(cmd==="pinParticipant"){big=big==="remote"?"local":"remote";paint()}else if(cmd==="toggleShareScreen"){try{var ps=co.participants();if(ps.local&&ps.local.screen)co.stopScreenShare();else co.startScreenShare()}catch(e){}}},
+    getNumberOfParticipants:function(){try{return Object.keys(co.participants()).length}catch(e){return 1}},
+    isAudioAvailable:function(){return Promise.resolve(true)},isVideoAvailable:function(){return Promise.resolve(true)},
+    dispose:function(){ended=true;try{co.leave().catch(function(){}).then(function(){try{co.destroy()}catch(e){}})}catch(e){}mount.style.background="";var avs=JC&&JC.querySelector("#jcav");if(avs)avs.style.display=""}};
+  JAPI=A;
+  ["participant-joined","participant-updated","participant-left","track-started","track-stopped"].forEach(function(ev){co.on(ev,function(e){if(JAPI!==A)return;
+    if(ev==="participant-joined"&&e&&e.participant&&!e.participant.local){var id=e.participant.session_id;if(JREM.indexOf(id)<0)JREM.push(id);jcParts()}
+    if(ev==="participant-left"&&e&&e.participant){JREM=JREM.filter(function(x){return x!==e.participant.session_id});jcParts();var mc=JCUR;setTimeout(function(){if(JCUR!==mc||!mc||!mc.callId||!JSTART||JAPI!==A)return;if(A.getNumberOfParticipants()<=1)closeCall()},1500)}
+    paint()})});
+  co.on("joined-meeting",function(e){if(JAPI!==A)return;JLOC=e&&e.participants&&e.participants.local&&e.participants.local.session_id;JJOINED=true;
+    Object.keys(co.participants()).forEach(function(k){if(k!=="local"&&JREM.indexOf(k)<0)JREM.push(k)});jcParts();paint();setTimeout(primeRelease,2500)});
+  co.on("camera-error",function(){if(JAPI===A)jcWarn(c.audio?"mic":"both")});
+  co.on("left-meeting",function(){if(JAPI===A&&!ended)closeCall()});
+  co.on("error",function(){if(JAPI===A&&!ended){toast("The call was interrupted. Trying again…");jcReload()}});
+  await co.join({url:dj.url,token:dj.token,startVideoOff:!!c.audio,startAudioOff:!!window.RINGMUTE,userName:S.me||"Member"});
+  return A}
 function jcStatus(t){var e=JC&&JC.querySelector("#jcs");if(e)e.textContent=t}
 function jcTick(){
   if(!JSTART){jcStatus(!JJOINED?"Connecting…":JCUR&&JCUR.calling?"Ringing…":"Waiting for others…");jcAv();return}
@@ -6635,6 +6693,7 @@ function jcDev(kind){
   try{Promise.resolve(p.call(JAPI)).then(function(ok){if(ok===false)jcWarn(kind)}).catch(function(){})}catch(e){}
 }
 function jcFlip(){
+  if(JAPI&&JAPI._daily){JAPI._daily.cycleCamera().catch(function(){toast("No other camera found.")});return}
   if(!JAPI){toast("Camera switch isn’t available here.");return}
   JAPI.getAvailableDevices().then(function(d){
     var vs=(d&&d.videoInput)||[];if(vs.length<2){toast("No other camera found.");return}
@@ -6778,6 +6837,10 @@ function openCall(c){
   var mine=c;
   (async function(){
     var host="meet.jit.si",path="/",roomName=c.room,jwt=null,priv=false,why="";
+    /* Daily first (quicker, lighter); Jitsi only if Daily isn't set up or fails */
+    try{var dj=await dailyWarm(c.room,c.audio);if(JCUR!==mine||JC.hidden)return;
+      if(dj&&dj.url&&dj.token){JC.querySelector(".jtt b").textContent=base;await dailyJoin(c,dj,mount,micb,camb);return}}
+    catch(e){try{if(JAPI&&JAPI._daily)JAPI.dispose()}catch(x){}JAPI=null;mount.textContent=""}
     try{
       var j=await jaasWarm(c.room);
       if(j&&j.jwt&&j.appId){host="8x8.vc";path="/"+j.appId+"/";roomName=j.appId+"/"+c.room;jwt=j.jwt;priv=true;nt.href="https://8x8.vc/"+j.appId+"/"+c.room+"?jwt="+j.jwt+"#config.disableDeepLinking=true"}
@@ -12020,7 +12083,7 @@ window.hubNotifyMsg=function(m){
 function logCall(call,text){try{db.collection("messages").add({kind:"sys",text:text,ts:Date.now(),by:myId,chat:call.chat})}catch(e){}}
 function showRing(r){
   if(OBS)return;
-  try{if(r&&r.call&&r.call.room&&window.jaasWarm)jaasWarm(r.call.room)}catch(e){}
+  try{if(r&&r.call&&r.call.room&&window.dailyWarm)dailyWarm(r.call.room,r.call.audio)}catch(e){}try{if(r&&r.call&&r.call.room&&window.jaasWarm)jaasWarm(r.call.room)}catch(e){}
   RING.cur=r;ringEl.hidden=false;ringEl.textContent="";window.RINGMUTE=false;
   var who=r.out?r.title:r.call.name,kind=r.call.audio?"voice":"video";
   var peer=r.out?((r.call.to||[])[0]||r.id):r.call.by;
