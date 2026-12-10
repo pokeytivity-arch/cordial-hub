@@ -1091,7 +1091,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">10 Dec 2026 · 05:00</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">10 Dec 2026 · 04:45</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -6619,10 +6619,12 @@ async function dailyJoin(c,dj,mount,micb,camb){
   function trk(p,kind){var t=p&&p.tracks&&p.tracks[kind];return t&&t.state==="playable"?t.persistentTrack||t.track:null}
   function setSrc(el,track){var cur=el.srcObject&&el.srcObject.getTracks()[0];if(track===cur)return;el.srcObject=track?new MediaStream([track]):null;if(track){var pr=el.play();if(pr&&pr.catch)pr.catch(function(){})}}
   function paint(){if(ended)return;var ps=co.participants()||{},me=ps.local,others=Object.keys(ps).filter(function(k){return k!=="local"}).map(function(k){return ps[k]});
-    var ov=others[0]?trk(others[0],"video"):null,mv=me?trk(me,"video"):null;
+    /* a shared screen (theirs or yours) takes the big view */
+    var oscr=null;others.forEach(function(p){if(!oscr)oscr=trk(p,"screenVideo")});var myscr=me?trk(me,"screenVideo"):null;
+    var ov=oscr||(others[0]?trk(others[0],"video"):null),mv=me?trk(me,"video"):null;if(myscr&&!oscr){ov=myscr}
     var bigT=big==="remote"?ov:mv,smallT=big==="remote"?mv:ov;
     setSrc(rv,bigT);setSrc(lv,smallT);rv.style.display=bigT?"block":"none";lv.style.display=smallT?"block":"none";
-    rv.style.transform=big==="local"?"scaleX(-1)":"";lv.style.transform=big==="local"?"":"scaleX(-1)";
+    rv.style.transform=big==="local"&&!oscr&&!myscr?"scaleX(-1)":"";rv.style.objectFit=(oscr||myscr)&&big==="remote"?"contain":"cover";lv.style.transform=big==="local"?"":"scaleX(-1)";
     /* remote sound */
     var want={};others.forEach(function(p){var a=trk(p,"audio");if(a){want[p.session_id]=1;var el=auds.querySelector("[data-s='"+p.session_id+"']");if(!el){el=document.createElement("audio");el.autoplay=true;el.setAttribute("playsinline","");el.dataset.s=p.session_id;auds.appendChild(el)}setSrc(el,a)}});
     Array.prototype.forEach.call(auds.children,function(el){if(!want[el.dataset.s])el.remove()});
