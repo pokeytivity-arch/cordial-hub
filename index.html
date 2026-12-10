@@ -1091,7 +1091,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">10 Dec 2026 · 04:45</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">10 Dec 2026 · 09:05</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -5744,6 +5744,13 @@ function setIconBadge(n){
   }catch(e){}
 }
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}
+/* always run the newest hub: when the app comes back to the screen (or every 20 minutes), check for a newer version and reload,
+   unless a call is on, a message is being typed, or something is being edited */
+(function(){var mine=null,last=0;function ver(t){var m=String(t).match(/id="hubver">([^<]*)</);return m?m[1]:null}
+  function busy(){try{if(window.JC&&!JC.hidden)return true;if(document.getElementById("jc")&&!document.getElementById("jc").hidden)return true;var a=document.activeElement;if(a&&(a.tagName==="TEXTAREA"||a.tagName==="INPUT")&&String(a.value||"").trim())return true;if(document.getElementById("capv")||document.getElementById("fcrev"))return true;if(document.body.classList.contains("composing"))return true}catch(e){}return false}
+  function check(){if(Date.now()-last<60000)return;last=Date.now();var el=document.getElementById("hubver");mine=mine||(el&&el.textContent);if(!mine)return;
+    fetch("/?vc="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){var v=ver(t);if(v&&v!==mine&&!busy())location.reload()}).catch(function(){})}
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)check()});setInterval(function(){if(!document.hidden)check()},20*60000)})();
 /* new version of the hub: checked every 15 seconds, and the page reloads itself when you are not in the middle of something */
 (function(){
   var base=null,lastTouch=Date.now(),pending=false;
@@ -6541,7 +6548,8 @@ function openPick(m,row){
 }
 
 /* calls */
-function newRoom(){var a=new Uint8Array(9);crypto.getRandomValues(a);return "CoParentHub"+Array.prototype.map.call(a,function(x){return x.toString(16).padStart(2,"0")}).join("")}
+/* calls made through Daily have "Dy" in the room name, so both phones always use the same call service */
+function newRoom(){var a=new Uint8Array(9);crypto.getRandomValues(a);var dy=false;try{dy=localStorage.getItem("hubDaily")==="1"}catch(e){}return "CoParentHub"+(dy?"Dy":"")+Array.prototype.map.call(a,function(x){return x.toString(16).padStart(2,"0")}).join("")}
 function roomUrl(c){return "https://meet.jit.si/"+c.room+"#config.disableDeepLinking=true"+(c.audio?"&config.startWithVideoMuted=true":"")}
 
 var JC=null,JCUR=null,JAPI=null,JT=null,JSTART=0,JSCR={},JLOC=null,JREM=[],JPIN="remote";
@@ -6840,9 +6848,15 @@ function openCall(c){
   (async function(){
     var host="meet.jit.si",path="/",roomName=c.room,jwt=null,priv=false,why="";
     /* Daily first (quicker, lighter); Jitsi only if Daily isn't set up or fails */
-    try{var dj=await dailyWarm(c.room,c.audio);if(JCUR!==mine||JC.hidden)return;
-      if(dj&&dj.url&&dj.token){JC.querySelector(".jtt b").textContent=base;await dailyJoin(c,dj,mount,micb,camb);return}}
-    catch(e){try{if(JAPI&&JAPI._daily)JAPI.dispose()}catch(x){}JAPI=null;mount.textContent=""}
+    var isDy=/^CoParentHubDy/.test(c.room||"");
+    if(isDy){
+      /* a Daily call: never fall back to Jitsi (the other phone is on Daily); try a few times */
+      for(var tr=0;tr<3;tr++){
+        try{if(tr)delete DWARM[c.room];var dj=await dailyWarm(c.room,c.audio);if(JCUR!==mine||JC.hidden)return;
+          if(dj&&dj.url&&dj.token){JC.querySelector(".jtt b").textContent=base;await dailyJoin(c,dj,mount,micb,camb);return}}
+        catch(e){try{if(JAPI&&JAPI._daily)JAPI.dispose()}catch(x){}JAPI=null;mount.textContent=""}
+        await new Promise(function(r){setTimeout(r,1200)});if(JCUR!==mine||JC.hidden)return}
+      jcStatus("Couldn’t connect");toast("Couldn’t connect the call. Check the internet connection and try again.");return}
     try{
       var j=await jaasWarm(c.room);
       if(j&&j.jwt&&j.appId){host="8x8.vc";path="/"+j.appId+"/";roomName=j.appId+"/"+c.room;jwt=j.jwt;priv=true;nt.href="https://8x8.vc/"+j.appId+"/"+c.room+"?jwt="+j.jwt+"#config.disableDeepLinking=true"}
