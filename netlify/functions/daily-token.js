@@ -30,17 +30,22 @@ exports.handler = async (event) => {
   if (room === "cc-") return out(400, { error: "bad" });
   const now = Math.floor(Date.now() / 1000), exp = now + 6 * 3600;
   try {
-    // the room: private, ends 6 hours after it is made; reuse it if it already exists
-    let r = await D(`/rooms/${room}`);
-    let info = r.ok ? await r.json() : null;
-    if (!info) {
-      r = await D(`/rooms`, { method: "POST", body: JSON.stringify({ name: room, privacy: "private", properties: { exp, eject_at_room_exp: true, max_participants: 8, enable_prejoin_ui: false, enable_people_ui: false, enable_chat: false, start_video_off: !!b.audio } }) });
-      info = r.ok ? await r.json() : null;
-      if (!info) { const t = await r.text().catch(() => ""); return out(502, { error: "room_failed", detail: t.slice(0, 160) }); }
-    }
-    const tk = await D(`/meeting-tokens`, { method: "POST", body: JSON.stringify({ properties: { room_name: room, user_name: m.name || "Member", user_id: me.id, exp, start_video_off: !!b.audio } }) });
-    const tj = tk.ok ? await tk.json() : null;
-    if (!tj || !tj.token) { const t = await tk.text().catch(() => ""); return out(502, { error: "token_failed", detail: t.slice(0, 160) }); }
+    // quicker: make the call pass and the room at the same time. The caller creates the room; whoever answers finds it.
+    const mkRoom = async () => {
+      const create = () => D(`/rooms`, { method: "POST", body: JSON.stringify({ name: room, privacy: "private", properties: { exp, eject_at_room_exp: true, max_participants: 8, enable_prejoin_ui: false, enable_people_ui: false, enable_chat: false, start_video_off: !!b.audio } }) });
+      const get = () => D(`/rooms/${room}`);
+      let r = b.answer ? await get() : await create();
+      if (r.ok) return r.json();
+      r = b.answer ? await create() : await get();
+      return r.ok ? r.json() : null;
+    };
+    const mkToken = async () => {
+      const tk = await D(`/meeting-tokens`, { method: "POST", body: JSON.stringify({ properties: { room_name: room, user_name: m.name || "Member", user_id: me.id, exp, start_video_off: !!b.audio } }) });
+      return tk.ok ? tk.json() : null;
+    };
+    const [info, tj] = await Promise.all([mkRoom(), mkToken()]);
+    if (!info || !info.url) return out(502, { error: "room_failed" });
+    if (!tj || !tj.token) return out(502, { error: "token_failed" });
     return out(200, { url: info.url, token: tj.token });
   } catch (e) {
     return out(502, { error: "daily_unreachable", detail: String(e && e.message || e).slice(0, 120) });

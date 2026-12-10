@@ -1014,6 +1014,7 @@ body:has(#wa:not([hidden])) #ptr{display:none!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
+<link rel="preconnect" href="https://unpkg.com" crossorigin><link rel="dns-prefetch" href="https://cordialcoparent.daily.co">
 </head>
 <body class="locked">
 <script>/* signed in before? show a quiet loading screen, not the sign-in form, while the hub opens */
@@ -1091,7 +1092,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">10 Dec 2026 · 09:05</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">10 Dec 2026 · 09:20</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -6606,7 +6607,7 @@ function dailyWarm(room,audio){
   try{if(localStorage.getItem("hubDaily")==="1")loadDaily().catch(function(){})}catch(e){}
   var p=(async function(){try{
     var ss=await sb.auth.getSession();var tk=ss&&ss.data&&ss.data.session&&ss.data.session.access_token;if(!tk)return null;
-    var r=await fetch("/api/daily-token",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tk},body:JSON.stringify({room:room,audio:!!audio})});
+    var r=await fetch("/api/daily-token",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tk},body:JSON.stringify({room:room,audio:!!audio,answer:!!(window.__dyAnswer&&window.__dyAnswer[room])})});
     if(!r.ok){if(r.status===501)try{localStorage.removeItem("hubDaily")}catch(e){}return null}
     var j=await r.json();if(j&&j.url&&j.token){try{localStorage.setItem("hubDaily","1")}catch(e){}loadDaily().catch(function(){});return j}return null
   }catch(e){delete DWARM[room];return null}})();
@@ -12099,7 +12100,7 @@ window.hubNotifyMsg=function(m){
 function logCall(call,text){try{db.collection("messages").add({kind:"sys",text:text,ts:Date.now(),by:myId,chat:call.chat})}catch(e){}}
 function showRing(r){
   if(OBS)return;
-  try{if(r&&r.call&&r.call.room&&window.dailyWarm)dailyWarm(r.call.room,r.call.audio)}catch(e){}try{if(r&&r.call&&r.call.room&&window.jaasWarm)jaasWarm(r.call.room)}catch(e){}
+  try{if(r&&r.call&&r.call.room&&window.dailyWarm){window.__dyAnswer=window.__dyAnswer||{};window.__dyAnswer[r.call.room]=1;if(/^CoParentHubDy/.test(r.call.room))dailyWarm(r.call.room,r.call.audio)}}catch(e){}try{if(r&&r.call&&r.call.room&&window.jaasWarm)jaasWarm(r.call.room)}catch(e){}
   RING.cur=r;ringEl.hidden=false;ringEl.textContent="";window.RINGMUTE=false;
   var who=r.out?r.title:r.call.name,kind=r.call.audio?"voice":"video";
   var peer=r.out?((r.call.to||[])[0]||r.id):r.call.by;
