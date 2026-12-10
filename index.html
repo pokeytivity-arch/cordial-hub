@@ -1092,7 +1092,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">10 Dec 2026 · 09:20</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">10 Dec 2026 · 21:30</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -5143,7 +5143,7 @@ function openAskJanet(){
   var ov=h("div");ov.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto";
   var bx=h("div","card");bx.style.cssText="max-width:440px;width:100%;margin:auto";
   bx.appendChild(h("h3",null,"Ask Cordial to post for Janet ✨"));
-  bx.appendChild(h("p","meta","Add up to 3 photos, or one video for her story, and tell Cordial what you want to say. Cordial looks at the photos to write it. You can change the words before it posts as Janet. Videos go on her story only and disappear after 7 days."));
+  bx.appendChild(h("p","meta","Add up to 3 photos, or one video for her story, and tell Cordial what you want to say. Cordial looks at the photos to write it. You can change the words before it posts as Janet. Videos go on her story only (up to 30 seconds) and stay for 30 days. Big phone videos are made smaller automatically."));
   var ph=h("input");ph.type="file";ph.accept="image/*,video/*";ph.setAttribute("data-story-video","1");ph.multiple=true;bx.appendChild(h("label","meta","Photos or one video (optional)"));bx.appendChild(ph);
   var th=h("div");th.style.cssText="display:flex;gap:6px;margin:6px 0;flex-wrap:wrap";bx.appendChild(th);
   var files=[],vfile=null,vdur=0,ds=null,jvs=0,jve=0;
@@ -5153,8 +5153,8 @@ function openAskJanet(){
     vfile=null;vdur=0;th.textContent="";
     if(vv.length){
       var f0=vv[0];
-      var q3=svQuota();if(!q3.ok){ph.value="";files=[];if(typeof msg!=="undefined")msg.textContent=q3.msg;return toast(q3.msg)}
-      if(f0.size>45*1048576){ph.value="";files=[];return toast("That video is too big ("+Math.round(f0.size/1048576)+" MB). Keep it under 45 MB. Tip: iPhone Settings > Camera > Record Video > 720p HD makes about 20 MB for 30 seconds.")}
+      var q3=svQuota();if(!q3.ok){ph.value="";files=[];if(typeof msg!=="undefined")msg.textContent="⚠️ "+q3.msg;return toast(q3.msg)}
+      if(f0.size>45*1048576&&!(window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream)){ph.value="";files=[];msg.textContent="That video is too big ("+Math.round(f0.size/1048576)+" MB) for this phone to send. Keep it under 45 MB.";return}msg.textContent="";
       var u0=URL.createObjectURL(f0),pv0=document.createElement("video");pv0.preload="metadata";
       jvs=0;jve=0;jtb.style.display="none";
       function jm(x){x=Math.max(0,Math.round(x));return Math.floor(x/60)+":"+("0"+(x%60)).slice(-2)}
@@ -5163,7 +5163,7 @@ function openAskJanet(){
           jtr.oninput=function(){jvs=parseFloat(jtr.value)||0;jve=Math.min(d,jvs+30);jtl.textContent="Choose the 30 seconds to share: "+jm(jvs)+" to "+jm(jve)}}};
       pv0.preload="metadata";pv0.muted=true;pv0.setAttribute("playsinline","");pv0.style.cssText="width:100%;max-height:200px;background:#000;border-radius:8px";pv0.controls=true;pv0.src=u0;th.appendChild(pv0);
       vfile=f0;files=[];shrunk=null;thumbs=null;if(ds){ds.value="story";if(ds.onchange)ds.onchange()}
-      var chip=h("div","meta","🎬 "+(f0.name||"video")+" · goes on Janet’s story");th.appendChild(chip);th.appendChild(jtb);return;
+      var chip=h("div","meta","🎬 "+(f0.name||"video")+" · "+Math.round(f0.size/1048576)+" MB · goes on Janet’s story"+(vv.length>1?" (one video at a time — the first one was picked)":""));th.appendChild(chip);th.appendChild(jtb);return;
     }
     files=all;shrunk=null;thumbs=null;setTimeout(function(){if(ds&&ds.onchange)ds.onchange()},0);files.forEach(function(f){var im=h("img");im.src=URL.createObjectURL(f);im.alt="";im.style.cssText="width:64px;height:64px;object-fit:cover;border-radius:8px";th.appendChild(im)})};
   bx.appendChild(h("label","meta","What should the post say?"));
@@ -5219,7 +5219,8 @@ function openAskJanet(){
       if(ds&&ds.value==="story"||vfile){
         var sp0={wa:1,by:BABY_ID,ts:Date.now(),text:t.slice(0,300),ai:true,askedBy:myId||"",up:myId||""};
         if(vfile){var q4=svQuota();if(!q4.ok){pb.disabled=false;pb.textContent="Post as Janet";msg.textContent=q4.msg;return}}
-        if(vfile){pb.textContent="Uploading video…";try{var jv=th.querySelector("video"),jfr=vidFrame(jv,360);if(jfr){var jr=db.collection("media").doc();await jr.set({data:jfr,w:jv.videoWidth,h:jv.videoHeight,ts:Date.now(),by:myId||""});MEDIA[jr.id]=Promise.resolve({data:jfr});sp0.tmid=jr.id}}catch(e){}sp0.vpath=await upload("chat",vfile,"story-"+(vfile.name||"video.mp4"));sp0.vtype=vfile.type||"video/mp4";sp0.vdur=(jve>jvs)?Math.round(jve-jvs):(vdur||0);if(jve>jvs){sp0.vstart=jvs;sp0.vend=jve}await db.collection("posts").add(sp0)}
+        if(vfile){pb.textContent="Uploading video…";try{var jv=th.querySelector("video"),jfr=vidFrame(jv,360);if(jfr){var jr=db.collection("media").doc();await jr.set({data:jfr,w:jv.videoWidth,h:jv.videoHeight,ts:Date.now(),by:myId||""});MEDIA[jr.id]=Promise.resolve({data:jfr});sp0.tmid=jr.id}}catch(e){}var upF=vfile,shr=false;if(vfile.size>40*1048576||(vdur&&vdur>30.5)){pb.textContent="Preparing video… 0%";var sm=await hubShrinkVideo(vfile,jvs,jve>jvs?jve:jvs+30,function(f){pb.textContent="Preparing video… "+Math.round(f*100)+"%"});if(sm&&sm.size<vfile.size){upF=sm;shr=true}else if(vfile.size>48*1048576){throw {message:"toolarge"}}pb.textContent="Uploading video…"}
+          sp0.vpath=await upload("chat",upF,"story-"+(upF.name||"video.mp4"));sp0.vtype=upF.type||"video/mp4";sp0.vdur=(jve>jvs)?Math.round(jve-jvs):(vdur||0);if(jve>jvs&&!shr){sp0.vstart=jvs;sp0.vend=jve}await db.collection("posts").add(sp0)}
         else if((shrunk||[]).length){
           for(var si=0;si<shrunk.length;si++){var sx=shrunk[si],sr=db.collection("media").doc();await sr.set({data:sx.data,w:sx.w,h:sx.h,ts:Date.now(),by:myId||""});MEDIA[sr.id]=Promise.resolve({data:sx.data});
             var spx=Object.assign({},sp0,{ts:Date.now()+si,mid:sr.id,w:sx.w,h:sx.h});if(si>0)spx.text="";await db.collection("posts").add(spx)}
@@ -11532,6 +11533,35 @@ window.waStatusSweep=function(){
   /* remove my own updates after a week (and their pictures) */
   var now=Date.now();(S.wstat||[]).forEach(function(p){if(p.by===myId&&now-(p.ts||0)>WS_MS&&!p._gone){p._gone=1;try{svRemove(p);if(p.mid)db.doc("media/"+p.mid).delete().catch(function(){});if(p.tmid)db.doc("media/"+p.tmid).delete().catch(function(){});db.doc("posts/"+p.id).delete().catch(function(){})}catch(e){}}});
 };
+
+/* Big phone videos (4K, long): re-record just the chosen part (up to 30 s) at 720p in the browser, so it uploads fast and fits.
+   Plays the clip once in the background (takes about as long as the clip). Returns null if the phone can't do it. */
+window.hubShrinkVideo=function(file,start,end,onProg){
+  return new Promise(function(res){
+    try{
+      if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){res(null);return}
+      var url=URL.createObjectURL(file),v=document.createElement("video");v.src=url;v.playsInline=true;v.setAttribute("playsinline","");v.preload="auto";v.muted=false;v.volume=1;
+      v.style.cssText="position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0";document.body.appendChild(v);
+      var done=false;function fin(out){if(done)return;done=true;try{v.pause()}catch(e){}try{v.remove()}catch(e){}try{URL.revokeObjectURL(url)}catch(e){}res(out)}
+      v.onerror=function(){fin(null)};
+      v.onloadedmetadata=function(){
+        var dur=isFinite(v.duration)?v.duration:0,s0=Math.max(0,start||0),e0=Math.min(dur||30,end&&end>s0?end:s0+30);if(e0-s0<0.5){fin(null);return}
+        var vw=v.videoWidth||1280,vh=v.videoHeight||720,sc=Math.min(1,1280/Math.max(vw,vh)),W=Math.round(vw*sc/2)*2,H=Math.round(vh*sc/2)*2;
+        var cv=document.createElement("canvas");cv.width=W;cv.height=H;var x=cv.getContext("2d");
+        var st=cv.captureStream(30),ac=null;
+        try{var AC=window.AudioContext||window.webkitAudioContext;ac=new AC();var src=ac.createMediaElementSource(v),dst=ac.createMediaStreamDestination();src.connect(dst);dst.stream.getAudioTracks().forEach(function(t){st.addTrack(t)})}catch(e){}
+        var types=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm"],mt="";for(var i=0;i<types.length;i++){if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(types[i])){mt=types[i];break}}
+        var rec;try{rec=new MediaRecorder(st,mt?{mimeType:mt,videoBitsPerSecond:2200000,audioBitsPerSecond:96000}:{videoBitsPerSecond:2200000})}catch(e){fin(null);return}
+        var chunks=[];rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+        rec.onstop=function(){try{if(ac)ac.close()}catch(e){}var ty=(rec.mimeType||mt||"video/mp4").split(";")[0],b=new Blob(chunks,{type:ty});if(!b.size){fin(null);return}fin(new File([b],"story."+(/webm/.test(ty)?"webm":"mp4"),{type:ty}))};
+        function draw(){if(done)return;try{x.drawImage(v,0,0,W,H)}catch(e){}if(onProg)onProg(Math.min(1,Math.max(0,(v.currentTime-s0)/(e0-s0))));
+          if(v.currentTime>=e0-0.05||v.ended){try{rec.stop()}catch(e){fin(null)}return}requestAnimationFrame(draw)}
+        v.onseeked=function(){v.onseeked=null;try{if(ac&&ac.state==="suspended")ac.resume()}catch(e){}rec.start(500);var p=v.play();if(p&&p.catch)p.catch(function(){v.muted=true;v.play().catch(function(){fin(null)})});requestAnimationFrame(draw)};
+        try{v.currentTime=s0+0.001}catch(e){fin(null)}
+        setTimeout(function(){if(!done){try{rec.stop()}catch(e){fin(null)}}},(e0-s0+20)*1000);
+      };
+    }catch(e){res(null)}
+  })};
 /* story videos: stored in the files bucket under chat/ (no database change), listed as a status post with vpath, deleted after 30 days */
 var SV_MAX_MB=45,SV_MAX_S=30;
 function svVideoEl(){var v=document.createElement("video");v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");v.preload="auto";v.style.cssText="max-width:100%;max-height:100%;object-fit:contain;display:none;background:#000";return v}
@@ -11656,7 +11686,7 @@ function wsCompose(mode){
   vpick.onclick=function(){vin.click()};
   function handleVideo(f){if(!f)return;
     var q1=svQuota();if(!q1.ok)return ctoast(q1.msg);
-    if(f.size>SV_MAX_MB*1048576)return ctoast("That video is too big ("+Math.round(f.size/1048576)+" MB). Keep it under "+SV_MAX_MB+" MB. Tip: iPhone Settings > Camera > Record Video > 720p HD makes about 20 MB for 30 seconds.");
+    if(f.size>SV_MAX_MB*1048576&&!(window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream))return ctoast("That video is too big ("+Math.round(f.size/1048576)+" MB). Keep it under "+SV_MAX_MB+" MB. Tip: iPhone Settings > Camera > Record Video > 720p HD makes about 20 MB for 30 seconds.");
     /* iPhone does not load video details until it is shown, so the file is accepted straight away and checked as the preview loads */
     vfile=f;vmeta={dur:0};photo=null;img.style.display="none";ta.style.display="none";bgb.style.display="none";cap.style.display="";
     var vu=URL.createObjectURL(f);
@@ -11691,7 +11721,8 @@ function wsCompose(mode){
     if(!db)return;post.disabled=true;post.textContent="Posting…";
     try{
       var p={wa:1,by:myId||"",ts:Date.now(),text:text};
-      if(vfile){var q2=svQuota();if(!q2.ok){post.disabled=false;post.textContent="Post";return ctoast(q2.msg)}post.textContent="Uploading video…";try{var fr0=vidFrame(vprev,360);if(fr0){var tr0=db.collection("media").doc();await tr0.set({data:fr0,w:vprev.videoWidth,h:vprev.videoHeight,ts:Date.now(),by:myId||""});MEDIA[tr0.id]=Promise.resolve({data:fr0});p.tmid=tr0.id}}catch(e){}var vp=await upload("chat",vfile,"story-"+(vfile.name||"video.mp4"));p.vpath=vp;p.vtype=vfile.type||"video/mp4";p.vdur=(vend>vstart)?Math.round(vend-vstart):((vmeta&&vmeta.dur)||0);if(vend>vstart){p.vstart=vstart;p.vend=vend}}
+      if(vfile){var q2=svQuota();if(!q2.ok){post.disabled=false;post.textContent="Post";return ctoast(q2.msg)}post.textContent="Uploading video…";try{var fr0=vidFrame(vprev,360);if(fr0){var tr0=db.collection("media").doc();await tr0.set({data:fr0,w:vprev.videoWidth,h:vprev.videoHeight,ts:Date.now(),by:myId||""});MEDIA[tr0.id]=Promise.resolve({data:fr0});p.tmid=tr0.id}}catch(e){}var upF2=vfile,shr2=false,vd2=(vmeta&&vmeta.dur)||0;if(vfile.size>40*1048576||vd2>30.5){post.textContent="Preparing video… 0%";var sm2=await hubShrinkVideo(vfile,vstart,vend>vstart?vend:vstart+30,function(f){post.textContent="Preparing video… "+Math.round(f*100)+"%"});if(sm2&&sm2.size<vfile.size){upF2=sm2;shr2=true}else if(vfile.size>48*1048576){throw {message:"toolarge"}}post.textContent="Uploading video…"}
+      var vp=await upload("chat",upF2,"story-"+(upF2.name||"video.mp4"));p.vpath=vp;p.vtype=upF2.type||"video/mp4";p.vdur=(vend>vstart)?Math.round(vend-vstart):(vd2||0);if(vend>vstart&&!shr2){p.vstart=vstart;p.vend=vend}}
       else if(photo){var ref=db.collection("media").doc();await ref.set({data:photo.data,w:photo.w,h:photo.h,ts:Date.now(),by:myId||""});MEDIA[ref.id]=Promise.resolve({data:photo.data});p.mid=ref.id;p.w=photo.w;p.h=photo.h}
       else p.bg=bgi+1;
       await db.collection("posts").add(p);try{wsSeenSet(myId,p.ts)}catch(e){}ov.remove();toast("Added to your story. It stays for 30 days.");
