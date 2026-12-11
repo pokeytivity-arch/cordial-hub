@@ -46,7 +46,7 @@ exports.handler = async () => {
     }
     await writeDoc(`expenses/${row.id}`, "expenses", row.id, { ...t, remindCount: n + 1, remindedAt: now });
   }
-  // Janet's checklist: tell both parents once when a consumable (milk, diapers...) drops to 30% or less.
+  // Janet's checklist: tell the hub owner once when a consumable (milk, diapers...) drops to 30% or less.
   try {
     const cs = await readDoc("expenses/chk_state");
     if (cs && cs.done) {
@@ -59,7 +59,8 @@ exports.handler = async () => {
         if (left / tot > 0.3) continue;
         const days = Math.ceil(left / DAY);
         const payload = { kind: "task", title: "🛒 Running low", body: `${String(d.t || "An item").slice(0, 80)} is down to about ${days} ${days === 1 ? "day" : "days"}. Time to restock.`, tag: "chk-" + k, url: "/?goto=chk" };
-        for (const m of members.filter((x) => x.grp === "parent")) {
+        // only the hub owner (Daddy) is told that items are running low
+        for (const m of members.filter((x) => x.is_owner)) {
           const key = `profiles/cp_${m.user_id}`;
           const pd = (await readDoc(key)) || {};
           const subs = Array.isArray(pd.push) ? pd.push : [];

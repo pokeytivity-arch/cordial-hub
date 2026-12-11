@@ -1092,7 +1092,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">10 Dec 2026 · 21:30</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">11 Dec 2026 · 12:50</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -2297,13 +2297,16 @@ function chkLow(){
       out.push({k:k,t:nm||"An item",left:left,dl:Math.ceil(left/86400000),ts:d.ts+tot*0.7})}});
   return out;
 }
-/* Janet posts (once per item per cycle) when a metered item gets low or runs out. Obeys Janet's posting limit; tries again later if she can't post yet */
+/* Running low / run out: Janet no longer posts about it (11 Dec 2026). Only Daddy (the hub owner) gets a phone alert once per item,
+   and sees it in his notifications; nobody else is told */
+function lowAlertOwner(title,body,url,tag){try{var ow=ownerM();if(!ow||!ow.user_id)return;sb.auth.getSession().then(function(ss){var tk=ss&&ss.data&&ss.data.session&&ss.data.session.access_token;if(!tk)return;
+  fetch("/api/push",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tk},body:JSON.stringify({kind:"task",to:[ow.user_id],title:title,body:body,tag:tag,url:url})}).catch(function(){})}).catch(function(){})}catch(e){}}
+function iAmOwner(){try{var ow=ownerM();return !!(ow&&ow.user_id===myId)}catch(e){return false}}
 var CHKWBUSY=false;
 function chkWatch(){
   try{
-    if(CHKWBUSY||!canWrite||OBS||!db||!myRole()||!tabEdit("feed"))return;
+    if(CHKWBUSY||!canWrite||OBS||!db||!myRole())return;
     var st=(S.xo||[]).filter(function(x){return x.id==="chk_state"})[0];if(!st||!st.done)return;
-    if(!babyCap().ok)return;
     var L=chkLow();
     for(var n=0;n<L.length;n++){
       var l=L[n],d=st.done[l.k];if(!d)continue;
@@ -2311,7 +2314,8 @@ function chkWatch(){
       if(!kind)continue;
       CHKWBUSY=true;var nd=Object.assign({},st.done),c=Object.assign({},d);c.lowPost=1;if(kind==="out")c.outPost=1;nd[l.k]=c;
       var what=kind==="out"?l.t+" has completely run out at home!":l.t+" is running low: about "+l.dl+(l.dl===1?" day":" days")+" left. Almost time to restock!";
-      xtDoc("chk_state",{done:nd}).then(function(){return babyPost("both",what,true,{tone:"funny"})}).then(function(){CHKWBUSY=false},function(){CHKWBUSY=false});
+      /* the server already alerts Daddy for checklist items; just mark it handled */
+      xtDoc("chk_state",{done:nd}).then(function(){CHKWBUSY=false},function(){CHKWBUSY=false});
       return;
     }
   }catch(e){CHKWBUSY=false}
@@ -2358,7 +2362,7 @@ function xtStock(){
   L.forEach(function(x){var m=stkLeft(x);if(x.usedAt||(m&&m.left<=0))done.push(x);else if(m)act.push(x);else keep.push(x)});
   act.sort(function(a,b){return stkLeft(a).end-stkLeft(b).end});
   var top=h("div","card");top.appendChild(h("h2",null,"🧴 Supplies in use"));
-  top.appendChild(h("p","meta","Snap a receipt or the items you bought. Cordial lists them, guesses how long each will last, and a meter counts down to when it runs out. Janet tells everyone when something is running low."));
+  top.appendChild(h("p","meta","Snap a receipt or the items you bought. Cordial lists them, guesses how long each will last, and a meter counts down to when it runs out. Daddy gets an alert when something is running low."));
   if(canWrite){var add=h("button","go","📸 Add from a receipt or photos");add.type="button";add.onclick=stkAddDlg;top.appendChild(add)}
   var low=act.filter(function(x){return stkLeft(x).pc<=0.3}).length;
   top.appendChild(h("div","meta",act.length+" in use"+(low?" · "+low+" running low":"")+(done.length?" · "+done.length+" used up":"")));
@@ -2894,12 +2898,11 @@ function stkLow(){var out=[];stkList().forEach(function(x){var m=stkLeft(x);if(!
 var STKWBUSY=false;
 function stkWatch(){
   try{
-    if(STKWBUSY||!canWrite||OBS||!db||!myRole()||!tabEdit("feed"))return;
-    if(!babyCap().ok)return;
+    if(STKWBUSY||!canWrite||OBS||!db||!myRole())return;
     var L=stkLow();
     for(var n=0;n<L.length;n++){var l=L[n],x=l.x,kind=l.left<=0?(x.outPost?null:"out"):(x.lowPost?null:"low");if(!kind)continue;
       STKWBUSY=true;var what=kind==="out"?l.t+" has completely run out at home!":l.t+" is running low: about "+l.dl+(l.dl===1?" day":" days")+" left. Almost time to restock!";
-      xtDoc(x.id,kind==="out"?{lowPost:1,outPost:1}:{lowPost:1}).then(function(){return babyPost("both",what,true,{tone:"funny"})}).then(function(){STKWBUSY=false},function(){STKWBUSY=false});
+      xtDoc(x.id,kind==="out"?{lowPost:1,outPost:1}:{lowPost:1}).then(function(){lowAlertOwner(kind==="out"?"🛒 Finished":"🛒 Running low",what,"/?goto=stock","stk-"+x.id+"-"+kind)}).then(function(){STKWBUSY=false},function(){STKWBUSY=false});
       return}
   }catch(e){STKWBUSY=false}
 }
@@ -9859,8 +9862,8 @@ async function start(session){
     });
     (S.events||[]).forEach(function(ev){var mv=ev.moved;if(mv&&mv.by&&mv.by!==myId&&myRole()&&Date.now()-mv.ts<14*864e5)E.push({ts:mv.ts,k:"reminder",go:"sched",lead:"Rescheduled",text:": "+(ev.title||"Meeting")+" moved by "+(mv.byName||"a parent")+" to "+ev.date+(ev.time?" "+ev.time:"")+"."})});
     try{chkPending().forEach(function(l){E.push({ts:l.ts,k:"reminder",go:"chk",lead:"Checklist",text:": "+l.t+" was checked by "+l.who+". Please confirm it."})})}catch(e){}
-    try{stkLow().forEach(function(l){E.push({ts:Math.min(Date.now(),l.ts),k:"reminder",go:"stock",lead:l.left<=0?"Finished":"Running low",text:": "+l.t+(l.left>0?", about "+l.dl+(l.dl===1?" day":" days")+" left":"")})})}catch(e){}
-    try{chkLow().forEach(function(l){E.push({ts:Math.min(Date.now(),l.ts),k:"reminder",go:"chk",lead:l.left<=0?"Finished":"Running low",text:": "+l.t+(l.left<=0?" has run out. Time to restock (Checklist).":" – about "+l.dl+(l.dl===1?" day":" days")+" left (Checklist).")})})}catch(e){}
+    if(iAmOwner())try{stkLow().forEach(function(l){E.push({ts:Math.min(Date.now(),l.ts),k:"reminder",go:"stock",lead:l.left<=0?"Finished":"Running low",text:": "+l.t+(l.left>0?", about "+l.dl+(l.dl===1?" day":" days")+" left":"")})})}catch(e){}
+    if(iAmOwner())try{chkLow().forEach(function(l){E.push({ts:Math.min(Date.now(),l.ts),k:"reminder",go:"chk",lead:l.left<=0?"Finished":"Running low",text:": "+l.t+(l.left<=0?" has run out. Time to restock (Checklist).":" – about "+l.dl+(l.dl===1?" day":" days")+" left (Checklist).")})})}catch(e){}
     (S.mnotes||[]).forEach(function(m){E.push({ts:m.ts||m.start||0,k:"meeting",lead:"Meeting summary",text:": "+(m.topic||"Meeting")+" is ready"})});
     S.hl.forEach(function(x){if(x.by&&x.by!==myId)E.push({ts:x.ts,k:"highlight",by:x.by,text:" added a highlight: "+(x.title||"")})});
     E.sort(function(a,b){return b.ts-a.ts});return E.slice(0,400);
