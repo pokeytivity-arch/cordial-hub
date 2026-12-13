@@ -1092,7 +1092,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">11 Dec 2026 · 12:50</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">13 Dec 2026 · 04:20</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -1151,6 +1151,7 @@ window.hubGreetShow=function(who,pt,z){
   <div id="xs-sup" hidden></div>
   <div id="xs-fee" hidden></div>
   <div id="xs-med" hidden></div>
+  <div id="xs-log" hidden></div>
   <div id="xs-stockb" hidden></div>
   <div id="xs-clob" hidden></div>
 </section>
@@ -1784,7 +1785,7 @@ $("#xadd").onclick=async function(){
     var rdt=rcDateMs(chk&&chk.read&&chk.read.date),xdate=rdt?key(new Date(rdt)):($("#xt").value||key(new Date()));
     var xrec=withShare({ts:Date.now(),desc:d,amount:a,by:$("#xw").value,date:xdate,proof:ups[0],aicheck:chk},"exp");if(ups.length>1)xrec.proofs=ups;if(chk.status==="review")xrec.review={state:"pending"};
     if(xdate!==($("#xt").value||key(new Date()))){var dq2=moneyDup(a,xdate);if(dq2&&!confirm("The receipt is dated "+xdate+", and "+money(a)+" on that day is already recorded as "+dq2.what+". Add it again anyway?")){btn.disabled=false;btn.textContent="Add expense";return note("Not added: it was already recorded.")}}
-    var xcat=(chk&&chk.read&&chk.read.category)||"",rmsg="";if(EXPCAT[xcat])xrec.cat=xcat;
+    var xcat=(chk&&chk.read&&chk.read.category)||"",rmsg="";if(window.__expDefaultCat==="shipping"&&xcat!=="medical"&&xcat!=="school"){xcat="shipping";window.__expDefaultCat=""}if(EXPCAT[xcat])xrec.cat=xcat;
     if((xcat==="medical"||xcat==="school")&&chk.status!=="review"){rmsg=await expRoute(xcat,xrec,fl)}
     if(!rmsg||(xcat!=="medical"&&xcat!=="school")){var nref=await db.collection("expenses").add(xrec);if(pkPay(xk)&&nref&&nref.id){PRF["x_"+nref.id]={open:true,kind:"invoice",files:[],info:"",forv:d};rmsg=rmsg||"Expense added ✓ Now add the invoice or receipt from the shop, or the reimbursement receipt, under it."}if(xcat==="supplies")rmsg=(rmsg?rmsg+" ":"")+(await expRoute("supplies",xrec,fl)||"")}
     $("#xd").value="";$("#xa").value="";$("#xf").value="";if($("#xph"))$("#xph").value="";if($("#xpi"))$("#xpi").value="";note(rmsg||"");if(rmsg)setTimeout(function(){note("")},5000);
@@ -2083,7 +2084,7 @@ function expRowEl(x){
 
 /* ---------- Shopping list, monthly support and school fees (saved in the expenses collection, each with a "kind") ---------- */
 var XT={edit:{},tab:"exp",open:{},openT:{}};S.xo=[];
-var XTABS=[["exp","Expenses"],["sup","Support"],["fee","School fees"],["med","Medical"],["stock","Supplies"],["clo","Clothes"]];
+var XTABS=[["exp","Expenses"],["sup","Support"],["fee","School fees"],["med","Medical"],["stock","Supplies"],["clo","Clothes"],["log","Logistics"]];
 /* the shopping list now lives on the To-do and Shopping List page */
 var TDT="tasks";
 function tdTabs(){
@@ -3045,11 +3046,26 @@ function xtDoc(id,patch,base){var cur=(S.xo||[]).filter(function(x){return x.id=
 function xtTabs(){
   var t=$("#xsub");if(!t)return;t.textContent="";
   XTABS.forEach(function(x){var b=h("button",XT.tab===x[0]?"on":"",x[1]);b.type="button";b.style.cssText="flex:1 1 45%;margin-bottom:6px";b.onclick=function(){XT.tab=x[0];renderXtra()};t.appendChild(b)});
-  ["exp","sup","fee","med","stockb","clob"].forEach(function(k){var e=$("#xs-"+k);if(e)e.hidden=XT.tab!==(k==="stockb"?"stock":k==="clob"?"clo":k)});
-  if(XT.tab==="stock")safe(xtBills)("supplies");if(XT.tab==="clo")safe(xtBills)("clothes");if(XT.tab==="med")safe(xtMed)();
+  ["exp","sup","fee","med","stockb","clob","log"].forEach(function(k){var e=$("#xs-"+k);if(e)e.hidden=XT.tab!==(k==="stockb"?"stock":k==="clob"?"clo":k)});
+  if(XT.tab==="stock")safe(xtBills)("supplies");if(XT.tab==="clo")safe(xtBills)("clothes");if(XT.tab==="med")safe(xtMed)();if(XT.tab==="log")safe(xtLog)();
   var xf=$("#xs-exp");if(xf&&XT.tab==="exp")safe(expFilterBar)();
   tdTabs();
   var q=document.querySelector("#p-exp .cordq");if(q)q.hidden=XT.tab!=="exp";
+}
+/* ---------- Logistics: shipping, delivery, courier, cargo, customs and clearing costs (expenses marked "Shipping and delivery") ---------- */
+function xtLog(){
+  var box=$("#xs-log");if(!box)return;
+  var ae=document.activeElement;if(ae&&ae.closest&&ae.closest("#xs-log")&&ae.matches&&ae.matches("input,select,textarea"))return;
+  box.textContent="";
+  var L=S.exp.filter(function(x){return expCat(x)==="shipping"});
+  var top=h("div","card");top.appendChild(h("h2",null,"🚚 Logistics"));
+  top.appendChild(h("p","meta","Shipping, delivery, courier, cargo, customs and clearing costs for Janet’s things. Any expense marked “Shipping and delivery” shows here; Cordial files delivery and courier receipts here by itself."));
+  if(canWrite){var ad=h("button","go","＋ Add a logistics cost");ad.type="button";ad.onclick=function(){XT.tab="exp";XT.ef="shipping";window.__expDefaultCat="shipping";renderXtra();setTimeout(function(){var f=document.querySelector("#xs-exp input[type=text],#xs-exp input:not([type=hidden])");if(f){f.scrollIntoView({behavior:"smooth",block:"center"});f.focus()}},150)};top.appendChild(ad)}
+  var tot=L.reduce(function(q,x){return q+(+x.amount||0)},0),by={};L.forEach(function(x){if(x.by)by[x.by]=(by[x.by]||0)+(+x.amount||0)});
+  top.appendChild(h("div","meta",L.length+(L.length===1?" cost":" costs")+" · "+money(tot)+" in total"+Object.keys(by).map(function(k){return " · "+money(by[k])+" paid by "+medFirst(k)}).join("")));
+  box.appendChild(top);
+  if(!L.length){var e=h("div","card");e.appendChild(h("p","meta","No logistics costs yet. In Expenses, change an expense’s Type to “Shipping and delivery” and it moves here."));box.appendChild(e);return}
+  var mc=h("div","card");ymqFold(mc,L.map(function(x){return {date:x.date,amt:x.amount,x:x}}),"log_",function(i){return expRowEl(i.x)});box.appendChild(mc);
 }
 /* ---------- Medical: hospital, clinic, lab and pharmacy bills, with reimbursement between the parents ---------- */
 var MED={open:{},showAll:false};
@@ -6243,7 +6259,7 @@ async function sendImages(inp){
    choose a year, quarter, month, week or your own dates, tick the parts of the hub, and every receipt, invoice and document
    from that time comes back in one zip, sorted into folders and named Title_Date_Parent, with a Contents.csv list */
 window.hubZipExport=function(){
-  var SECS=[["support","Support"],["school","School fees"],["medical","Medical"],["clothes","Clothes"],["supplies","Supplies"],["shipping","Shipping and delivery"],["other","Other expenses"],["docs","Documents"],["chat","Chat photos"]];
+  var SECS=[["support","Support"],["school","School fees"],["medical","Medical"],["clothes","Clothes"],["supplies","Supplies"],["shipping","Logistics"],["other","Other expenses"],["docs","Documents"],["chat","Chat photos"]];
   function dk(v){if(!v)return 0;if(typeof v==="number")return v;var t=/^\d{4}-\d{2}(-\d{2})?$/.test(v)?new Date(v.length===7?v+"-01T12:00:00":v+"T12:00:00").getTime():Date.parse(v);return isNaN(t)?0:t}
   function first(x){return String(x||"").split(" ")[0]}
   function collect(){
