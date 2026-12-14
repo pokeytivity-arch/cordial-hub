@@ -1092,7 +1092,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">14 Dec 2026 · 08:15</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">14 Dec 2026 · 08:25</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -3621,16 +3621,17 @@ function priceCompare(){
 }
 function prBtn(){var b=h("button","quiet","📈 Price compare");b.type="button";b.style.cssText="display:block;margin-top:8px;padding:8px 14px;border-radius:999px;font-weight:700";b.onclick=priceCompare;return b}
 /* the month's plan as a list to send to the shop */
+var PLANCOLS={q:true,a:true};
 function planSend(mi,rows){
-  var mn=PLANMN[mi]+" "+PLANY,tot=rows.reduce(function(a,r){return a+r.amt},0);
-  var txt="Hello "+PLANSHOP+", please here is Janet’s order for "+mn+":\n\n"+rows.map(function(r,i){return (i+1)+". "+r.it.t+" — "+r.qty+" — "+money(r.amt)}).join("\n")+"\n\nTotal: "+money(tot)+"\n\nThank you.";
+  var mn=PLANMN[mi]+" "+PLANY,tot=rows.reduce(function(a,r){return a+r.amt},0),C=PLANCOLS;
+  var txt="Hello "+PLANSHOP+", here is Janet’s shopping list for "+mn+":\n\n"+rows.map(function(r,i){return (i+1)+". "+r.it.t+(C.q?" — "+r.qty:"")+(C.a?" — "+money(r.amt):"")}).join("\n")+(C.a?"\n\nTotal: "+money(tot):"")+"\n\nThank you.";
   return {txt:txt,tot:tot,mn:mn};
 }
 function planSheet(mi,rows){
   var o=planSend(mi,rows);
-  var body="<table><tr><th>#</th><th>Item</th><th>Quantity</th><th style='text-align:right'>Price each</th><th style='text-align:right'>Amount</th></tr>"+rows.map(function(r,i){return "<tr><td>"+(i+1)+"</td><td>"+rpEsc(r.it.t)+"</td><td>"+rpEsc(r.qty)+"</td><td style='text-align:right'>"+rpEsc(money(r.p))+"</td><td style='text-align:right'>"+rpEsc(money(r.amt))+"</td></tr>"}).join("")+"<tr><td></td><td colspan='3'><b>Total</b></td><td style='text-align:right'><b>"+rpEsc(money(o.tot))+"</b></td></tr></table>";
+  var C=PLANCOLS,body="<table><tr><th>#</th><th>Item</th>"+(C.q?"<th>Quantity</th>":"")+(C.a?"<th style='text-align:right'>Price each</th><th style='text-align:right'>Amount</th>":"")+"</tr>"+rows.map(function(r,i){return "<tr><td>"+(i+1)+"</td><td>"+rpEsc(r.it.t)+"</td>"+(C.q?"<td>"+rpEsc(r.qty)+"</td>":"")+(C.a?"<td style='text-align:right'>"+rpEsc(money(r.p))+"</td><td style='text-align:right'>"+rpEsc(money(r.amt))+"</td>":"")+"</tr>"}).join("")+(C.a?"<tr><td></td><td colspan='"+(C.q?3:2)+"'><b>Total</b></td><td style='text-align:right'><b>"+rpEsc(money(o.tot))+"</b></td></tr>":"")+"</table>";
   var css="body{font:14px/1.4 -apple-system,Helvetica,Arial,sans-serif;color:#111;margin:24px}h1{margin:0 0 4px}.m{color:#555;margin-bottom:14px}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ddd;padding:7px 8px;text-align:left}th{background:#f3f4f6;font-size:.8rem}";
-  rpShow("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Order "+rpEsc(o.mn)+"</title><style>"+css+"</style></head><body><h1>Order for "+rpEsc(o.mn)+"</h1><div class='m'>For "+rpEsc(PLANSHOP)+" · Janet Chuku · "+rows.length+" items · prepared "+rpEsc(new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}))+"</div>"+body+"</body></html>","Order-"+PLANSHOP.replace(/[^\w]+/g,"-")+"-"+o.mn.replace(/\s+/g,"-")+".html");
+  rpShow("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Order "+rpEsc(o.mn)+"</title><style>"+css+"</style></head><body><h1>Shopping list for "+rpEsc(o.mn)+"</h1><div class='m'>For "+rpEsc(PLANSHOP)+" · Janet Chuku · "+rows.length+" items · prepared "+rpEsc(new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}))+"</div>"+body+"</body></html>","Order-"+PLANSHOP.replace(/[^\w]+/g,"-")+"-"+o.mn.replace(/\s+/g,"-")+".html");
 }
 var PLANMN=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function planChk(it){var m=it.k.match(/^(\d+)_(\d+)$/),c=CHK[+m[1]],i=c&&c[2][+m[2]];return i?{k:it.k,item:i[0],section:c[1]}:null}
@@ -3656,6 +3657,7 @@ function planRun(){
     .catch(function(e){delete PLANBUSY[mk];fail(e)});
 }
 function planCard(){
+  var PAINTS=[],paintAll=function(){PAINTS.forEach(function(f){f()})};
   var d=h("details","card"),now=new Date(),cur=now.getFullYear()===PLANY?now.getMonth():now.getFullYear()<PLANY?0:-1;
   d.open=!!FOLDOPEN.plan;d.addEventListener("toggle",function(){FOLDOPEN.plan=d.open});
   var sm=h("summary");sm.style.cssText="cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center";
@@ -3668,14 +3670,19 @@ function planCard(){
     var lb=h("b",null,mn+" "+PLANY);if(PLANQ[mi]){lb.appendChild(document.createTextNode(" "));lb.appendChild(xtChip("Quarterly","#7a4be0"))}
     s2.appendChild(lb);s2.appendChild(h("span",null,money(planTotal(mi))));md.appendChild(s2);
     var rows=planMonth(mi),on=rows.map(function(){return true}),tb=h("table");tb.style.cssText="width:100%;border-collapse:collapse;font-size:.88rem;margin-top:6px";
-    var hr=h("tr");["","Item","Quantity","Amount"].forEach(function(x,i){var th=h("th",null,x);th.style.cssText="padding:5px 4px;opacity:.7;font-weight:600;text-align:"+(i===3?"right":"left");hr.appendChild(th)});tb.appendChild(hr);
+    var hr=h("tr"),colTd={q:[],a:[]};
+    function paintCols(){["q","a"].forEach(function(k){colTd[k].forEach(function(td){td.style.opacity=PLANCOLS[k]?"":".35";td.style.textDecoration=PLANCOLS[k]?"":"line-through"})})}
+    ["","Item","Quantity","Amount"].forEach(function(x,i){var th=h("th");th.style.cssText="padding:5px 4px;font-weight:600;white-space:nowrap;text-align:"+(i===3?"right":"left");
+      if(i){var lb=h("label");lb.style.cssText="display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin:0;font-size:inherit";var cb=h("input");cb.type="checkbox";cb.style.cssText="width:17px;height:17px;margin:0";
+        if(i===1){cb.checked=true;cb.disabled=true;lb.title="The item name is always on the list"}else{var k=i===2?"q":"a";cb.checked=PLANCOLS[k];cb.onchange=function(){PLANCOLS[k]=cb.checked;var cl=d.querySelectorAll("input[data-col="+k+"]");for(var z=0;z<cl.length;z++)cl[z].checked=cb.checked;paintAll()};cb.dataset.col=k}
+        lb.appendChild(cb);lb.appendChild(document.createTextNode(x));th.appendChild(lb)}hr.appendChild(th)});tb.appendChild(hr);
     var tt=h("b"),sb=h("button","go","📤 Send list to "+PLANSHOP),pb=h("button","quiet","📄 Download");
     function sum(){var p=rows.filter(function(r,i){return on[i]});tt.textContent=money(p.reduce(function(a,r){return a+r.amt},0));sb.disabled=pb.disabled=!p.length;return p}
     rows.forEach(function(r,i){var tr=h("tr");tr.style.borderTop="1px solid rgba(128,128,128,.15)";var c0=h("td"),cb=h("input");cb.type="checkbox";cb.checked=true;cb.style.cssText="width:20px;height:20px;margin:0";cb.onchange=function(){on[i]=cb.checked;tr.style.opacity=cb.checked?"":".45";sum()};c0.style.cssText="padding:6px 4px;width:24px";c0.appendChild(cb);tr.appendChild(c0);
       var c1=h("td");c1.style.padding="6px 4px";c1.appendChild(document.createTextNode(r.it.t));var lp=planLast(r.it);if(r.p!==r.it.p){var pc=prPct(r.it.p,r.p),ch=h("div","meta",(pc>0?"▲ ":"▼ ")+Math.abs(pc)+"% · was "+money(r.it.p)+(r.n>1?", now "+money(r.p)+" each":""));ch.style.color=pc>0?"#d93025":"#1e8e3e";c1.appendChild(ch)}else if(r.n>1)c1.appendChild(h("div","meta",money(r.p)+" each"));tr.appendChild(c1);
-      var c2=h("td",null,r.qty);c2.style.cssText="padding:6px 4px;white-space:nowrap";tr.appendChild(c2);var c3=h("td",null,money(r.amt));c3.style.cssText="padding:6px 4px;text-align:right;white-space:nowrap";tr.appendChild(c3);tb.appendChild(tr)});
-    var fr=h("tr");fr.style.borderTop="2px solid rgba(128,128,128,.35)";var f1=h("td");f1.colSpan=3;f1.style.padding="7px 4px";f1.appendChild(h("b",null,"Total ticked"));fr.appendChild(f1);var f2=h("td");f2.style.cssText="padding:7px 4px;text-align:right";f2.appendChild(tt);fr.appendChild(f2);tb.appendChild(fr);
-    md.appendChild(tb);sum();
+      var c2=h("td",null,r.qty);c2.style.cssText="padding:6px 4px;white-space:nowrap";tr.appendChild(c2);var c3=h("td",null,money(r.amt));c3.style.cssText="padding:6px 4px;text-align:right;white-space:nowrap";tr.appendChild(c3);colTd.q.push(c2);colTd.a.push(c3);tb.appendChild(tr)});
+    var fr=h("tr");fr.style.borderTop="2px solid rgba(128,128,128,.35)";var f1=h("td");f1.colSpan=3;f1.style.padding="7px 4px";f1.appendChild(h("b",null,"Total ticked"));fr.appendChild(f1);var f2=h("td");f2.style.cssText="padding:7px 4px;text-align:right";f2.appendChild(tt);fr.appendChild(f2);tb.appendChild(fr);colTd.a.push(f2);
+    md.appendChild(tb);sum();PAINTS.push(paintCols);paintCols();
     var bt=h("div");bt.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";sb.type=pb.type="button";
     sb.onclick=async function(){var o=planSend(mi,sum());if(navigator.share&&/iPhone|iPad|Android/i.test(navigator.userAgent)){try{await navigator.share({text:o.txt});return}catch(e){if(e&&e.name==="AbortError")return}}window.open("https://wa.me/?text="+encodeURIComponent(o.txt),"_blank")};
     pb.onclick=function(){planSheet(mi,sum())};
