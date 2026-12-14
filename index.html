@@ -1092,7 +1092,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">13 Dec 2026 · 04:20</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">14 Dec 2026 · 07:50</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -1969,7 +1969,7 @@ function xtBills(cat){
   top.appendChild(h("p","meta",cat==="supplies"?"Receipts and reimbursements for food, toiletries and general baby items. What was bought, with meters for when it runs out, is in the Checklist.":"Receipts and reimbursements for Janet’s clothes. The wardrobe, with when she’ll outgrow each item, is in the Checklist."));
   if(canWrite){var ad=h("button","go",cat==="supplies"?"📸 Add from a receipt or photos":"📸 Add from a receipt or invoice");ad.type="button";ad.onclick=function(){stkAddDlg(cat==="clothes"?{clothes:true,bill:true}:{bill:true})};top.appendChild(ad)}
   var go=h("button","quiet","📋 See the "+(cat==="supplies"?"supplies":"clothes")+" in the Checklist →");go.type="button";go.style.cssText="display:block;margin-top:8px;text-decoration:underline;padding:0";
-  go.onclick=function(){showTab("todo");TDT="chk";tdTabs();setTimeout(function(){var e=$(cat==="supplies"?"#xs-stock":"#xs-clo");if(e)e.scrollIntoView({block:"start"})},250)};top.appendChild(go);
+  go.onclick=function(){showTab("todo");TDT="chk";tdTabs();setTimeout(function(){var e=$(cat==="supplies"?"#xs-stock":"#xs-clo");if(e)e.scrollIntoView({block:"start"})},250)};top.appendChild(go);top.appendChild(prBtn());
   var list=S.exp.filter(function(x){return expCat(x)===cat}).sort(function(p,q){return String(q.date||"").localeCompare(String(p.date||""))||(q.ts||0)-(p.ts||0)});
   var tot=list.reduce(function(q,x){return q+(+x.amount||0)},0);top.appendChild(h("div","meta",list.length+(list.length===1?" bill":" bills")+" · "+money(tot)));
   box.appendChild(top);
@@ -2617,6 +2617,7 @@ function stkAddDlg(opt){
         try{
           var paths=[];for(var k=0;k<thumbs.length;k++){var tk0=thumbs[k];if(tk0&&tk0.path){paths.push(tk0.path);continue}var bl=await (await fetch(tk0)).blob();paths.push(await upload("docs",bl,"receipt.jpg"))}
           var d0=wd.value?new Date(wd.value+"T12:00:00").getTime():Date.now(),base=Math.min(Date.now(),d0);
+          var prMsg="";try{var prc=[];pick.forEach(function(p){var it=p.it,q=+it.qty||1;if(!(it.price>0))return;var u=it.price/q;if(cur!=="NGN"){if(fxR>0)u*=fxR;else return}u=Math.round(u);var pv=prLast(p.nm.value.trim(),it.brand||"",it.size||"");if(pv&&pv.price>0&&Math.abs(u-pv.price)/pv.price>=.02){var pc=prPct(pv.price,u);prc.push(p.nm.value.trim()+" "+money(pv.price)+" → "+money(u)+" ("+(pc>0?"+":"")+pc+"%)")}});if(prc.length)prMsg=" 📈 Price changes: "+prc.slice(0,3).join("; ")+(prc.length>3?" and "+(prc.length-3)+" more":"")+". See Price compare."}catch(e){}
           var nClo=0,nSup=0;
           for(var n=0;n<pick.length;n++){var p=pick[n],it=p.it,id=(p.clo?"clo_":"sup_")+Date.now().toString(36)+n+Math.random().toString(36).slice(2,5);
             if(p.clo){nClo++;var phP=null;if(p.ph&&p.ph.photo){try{phP=await upload("docs",await (await fetch(p.ph.photo)).blob(),"clothes.jpg")}catch(e){phP=null}}
@@ -2653,7 +2654,7 @@ function stkAddDlg(opt){
               }
             }
           }
-          ov.remove();note("Added "+[nClo?nClo+(nClo===1?" item":" items")+" to Clothes":"",nSup?nSup+(nSup===1?" item":" items")+" to Supplies":""].filter(Boolean).join(" and ")+"."+exMsg);if(nClo&&!opt.clothes){XT.tab="clo";renderXtra()}setTimeout(function(){note("")},exMsg?6000:2500);
+          ov.remove();note("Added "+[nClo?nClo+(nClo===1?" item":" items")+" to Clothes":"",nSup?nSup+(nSup===1?" item":" items")+" to Supplies":""].filter(Boolean).join(" and ")+"."+exMsg+prMsg);if(nClo&&!opt.clothes){XT.tab="clo";renderXtra()}setTimeout(function(){note("")},exMsg||prMsg?9000:2500);
         }catch(e){go.disabled=false;go.textContent=goTxt;er.textContent="Couldn’t save. "+(e&&e.message==="toolarge"?"A photo is too large.":"Try again. ("+String((e&&(e.message||e.code||e.error))||e||"").slice(0,120)+")");er.hidden=false}
       };
     }catch(e){er.textContent=e&&e.pdfbig?"That PDF is too big (over 30 MB). Try saving fewer pages, or screenshots of it.":"Something went wrong. Try again.";er.hidden=false;go.disabled=false;go.textContent="Read it"}
@@ -3489,12 +3490,7 @@ var SHPRIO=[[1,"🔴 Urgent","#d93025"],[2,"🟠 High","#e8833a"],[3,"🟡 Norma
 function shPrio(x){return x&&x.prio>=1&&x.prio<=4?x.prio:3}
 /* prices read from receipts (Cordial lists the items on each checked receipt) */
 function priceWords(t){return String(t||"").toLowerCase().replace(/[^a-z0-9. ]+/g," ").split(/\s+/).filter(function(w){return w.length>2&&!/^(the|and|for|with|pcs|pack|each|large|small|big)$/.test(w)})}
-function priceBook(){
-  var out=[];
-  function take(rec,when){var rd=rec&&((rec.rcItems&&{items:rec.rcItems,payee:rec.rcShop})||(rec.aicheck&&rec.aicheck.read));if(!rd||!Array.isArray(rd.items))return;rd.items.forEach(function(it){var u=it.unit||(it.total&&it.qty?it.total/it.qty:it.total);if(it&&it.name&&u>0)out.push({w:priceWords(it.name),name:it.name,price:u,ts:when||rec.ts||0,shop:rd.payee||""})})}
-  (S.exp||[]).forEach(function(x){take(x,Date.parse(x.date||"")||x.ts||0);(x.proofs||[]).forEach(function(q){take(q,x.ts)})});
-  return out.sort(function(a,b){return b.ts-a.ts});
-}
+function priceBook(){return priceHist().map(function(p){return {w:priceWords(p.name+" "+p.brand),name:p.name,price:p.price,ts:p.ts,shop:p.shop}}).sort(function(a,b){return b.ts-a.ts})}
 function priceFor(item){
   var iw=priceWords(item.brand?item.brand:(item.title||""));if(!iw.length)return null;var best=null,bs=0;
   priceBook().forEach(function(p){var hit=iw.filter(function(w){return p.w.some(function(x){return x===w||(w.length>3&&(x.indexOf(w)===0||w.indexOf(x)===0))})}).length,sc=hit/iw.length;if(sc>=.5&&sc>bs){bs=sc;best=p}});
@@ -3542,9 +3538,102 @@ var PLAN=[
  {id:"butter",t:"Amal hair-grow butter 500ml",u:"",p:10950,d:90,k:"2_5",q:PLANQ},
  {id:"chiccodet",t:"Chicco baby moments detangler",u:"",p:8500,d:90,k:"2_5",q:PLANQ}
 ];
+/* ---------- Price history: every receipt adds a price for each item; the plan uses the newest price; Price compare shows how prices moved ---------- */
+var PRMATCH={nido:{m:[["nido"]]},nutribom:{m:[["nutribom"]]},wellkid:{m:[["wellkid"],["well kid"]]},diapers:{m:[["diaper"]],n:["cream","bag","rash","changing"]},wipes:{m:[["wipe"]]},sudocrem:{m:[["sudocrem"]]},
+  soap:{m:[["soap"]],n:["dish","liquid","detergent","washing"]},powder:{m:[["powder"]],n:["milk","detergent","washing","formula"]},shampoo:{m:[["shampoo"]]},conditioner:{m:[["conditioner"]]},
+  chiccodet:{m:[["chicco","detangl"]]},detangler:{m:[["amal","detangl"],["easy comb"]]},booster:{m:[["booster"]]},butter:{m:[["hair","butter"],["amal","butter"]]}};
+function prPlanOf(txt){var t=" "+stkNorm(txt)+" ";for(var id in PRMATCH){var r=PRMATCH[id];if(r.n&&r.n.some(function(w){return t.indexOf(w)>=0}))continue;if(r.m.some(function(a){return a.every(function(w){return t.indexOf(w)>=0})}))return id}return null}
+function prSing(t){return stkNorm(t).split(" ").map(function(w){return w.length>3&&/s$/.test(w)&&!/ss$/.test(w)?w.slice(0,-1):w}).join(" ")}
+function prKey(name,brand,size){var pid=prPlanOf((name||"")+" "+(brand||"")+" "+(size||""));return pid?"plan:"+pid:"n:"+prSing(name)}
+var PRC={sig:"",v:null};
+function priceHist(){
+  var xo=S.xo||[],ex=S.exp||[],sig=xo.length+":"+ex.length+":"+xo.reduce(function(a,x){return Math.max(a,x.ts||0,x.added||0)},0)+":"+ex.reduce(function(a,x){return Math.max(a,x.ts||0)},0);
+  if(PRC.sig===sig&&PRC.v)return PRC.v;
+  var pts=[],seen={};
+  function add(name,brand,size,qty,line,unit,date,shop,src,cur,fx){
+    if(!name)return;var q=qty>0?qty:1,u=unit>0?unit:line>0?line/q:0;if(cur&&cur!=="NGN"){if(fx>0)u*=fx;else return}
+    if(!(u>0))return;var ts=Date.parse(String(date||"").slice(0,10)+"T12:00:00");if(!ts)return;
+    var k=prKey(name,brand,size),dk=k+"|"+String(date).slice(0,10)+"|"+Math.round(u);if(seen[dk])return;seen[dk]=1;
+    pts.push({k:k,pid:k.indexOf("plan:")===0?k.slice(5):null,name:name,brand:brand||"",size:size||"",qty:q,price:Math.round(u),ts:ts,date:String(date).slice(0,10),shop:shop||"",src:src});
+  }
+  xo.forEach(function(x){if(x.removed||!(x.kind==="supply"||x.kind==="clothes"))return;add(x.name,x.brand,x.size,+x.qty||1,+x.price||0,0,x.date,x.store,x.kind,x.cur,x.fx)});
+  ex.forEach(function(x){function take(rec){var rd=rec&&((rec.rcItems&&{items:rec.rcItems,payee:rec.rcShop})||(rec.aicheck&&rec.aicheck.read));if(!rd||!Array.isArray(rd.items))return;
+      rd.items.forEach(function(it){if(it)add(it.name,it.brand||"","",+it.qty||1,+it.total||0,+it.unit||0,x.date||key(new Date(x.ts||Date.now())),rd.payee||"","exp")})}
+    take(x);(x.proofs||[]).forEach(take)});
+  /* the plan's starting prices (One Stop Baby Shop receipt, 11 Oct 2026) */
+  var d0=key(new Date(PLANTS));PLAN.forEach(function(it){if(!pts.some(function(p){return p.pid===it.id&&p.date===d0}))pts.push({k:"plan:"+it.id,pid:it.id,name:it.t,brand:"",size:"",qty:1,price:it.p,ts:new Date(PLANTS).setHours(12),date:d0,shop:PLANSHOP,src:"plan"})});
+  pts.sort(function(a,b){return a.ts-b.ts});PRC={sig:sig,v:pts};return pts;
+}
+function prGroups(){var g={},o=[];priceHist().forEach(function(p){if(!g[p.k]){g[p.k]=[];o.push(p.k)}g[p.k].push(p)});return o.map(function(k){return {k:k,pts:g[k]}})}
+function prLast(name,brand,size){var k=prKey(name,brand,size),l=null;priceHist().forEach(function(p){if(p.k===k)l=p});return l}
+function planPrice(it){var l=null;priceHist().forEach(function(p){if(p.pid===it.id)l=p});return l?l.price:it.p}
+function planLast(it){var l=null;priceHist().forEach(function(p){if(p.pid===it.id)l=p});return l}
+function prPct(a,b){return a>0?Math.round((b-a)/a*1000)/10:0}
+function prBadge(pc){var s=h("span",null,pc>0?"▲ "+pc+"%":pc<0?"▼ "+Math.abs(pc)+"%":"no change");s.style.cssText="font-weight:700;font-size:.8rem;padding:2px 8px;border-radius:999px;white-space:nowrap;background:"+(pc>0?"rgba(217,48,37,.12);color:#d93025":pc<0?"rgba(30,142,62,.12);color:#1e8e3e":"rgba(128,128,128,.15);color:inherit");return s}
+function prSpark(pts){var W=84,H=26,vs=pts.map(function(p){return p.price}),mn=Math.min.apply(0,vs),mx=Math.max.apply(0,vs),n=vs.length;
+  var d=vs.map(function(v,i){return (n===1?W/2:i*(W-4)/(n-1)+2).toFixed(1)+","+(mx===mn?H/2:H-3-(v-mn)/(mx-mn)*(H-6)).toFixed(1)}).join(" "),up=vs[n-1]>vs[0],dn=vs[n-1]<vs[0];
+  var c=up?"#d93025":dn?"#1e8e3e":"#8a949c",w=document.createElement("span");
+  w.innerHTML='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><polyline fill="none" stroke="'+c+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="'+d+'"/>'+(n>0?'<circle cx="'+d.split(" ").pop().split(",")[0]+'" cy="'+d.split(" ").pop().split(",")[1]+'" r="2.6" fill="'+c+'"/>':"")+'</svg>';return w}
+function prLabel(g){var l=g.pts[g.pts.length-1];if(g.k.indexOf("plan:")===0){var it=PLAN.filter(function(x){return "plan:"+x.id===g.k})[0];if(it)return it.t}
+  return (l.brand&&stkNorm(l.name).indexOf(stkNorm(l.brand))<0?l.brand+" ":"")+l.name}
+function prDay(d){return new Date(d+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}
+var PRF="all",PRQ="";
+function priceCompare(){
+  var ov=h("div");ov.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px";
+  var c=h("div","card");c.style.cssText="width:min(96vw,580px);max-height:92vh;overflow:auto;box-sizing:border-box;margin:0";ov.appendChild(c);
+  ov.onclick=function(e){if(e.target===ov)ov.remove()};document.body.appendChild(ov);
+  function draw(){
+    c.textContent="";var hd=h("div");hd.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px";hd.appendChild(h("h2",null,"📈 Price compare"));
+    var x=h("button","quiet","✕");x.type="button";x.style.cssText="font-size:1.2rem;padding:4px 10px";x.onclick=function(){ov.remove()};hd.appendChild(x);c.appendChild(hd);
+    var gs=prGroups().map(function(g){var p=g.pts,f=p[0],l=p[p.length-1];return {g:g,name:prLabel(g),f:f,l:l,pc:prPct(f.price,l.price),n:p.length,plan:g.k.indexOf("plan:")===0}});
+    var multi=gs.filter(function(r){return r.n>1}),up=multi.filter(function(r){return r.pc>0}),dn=multi.filter(function(r){return r.pc<0});
+    var avg=multi.length?Math.round(multi.reduce(function(a,r){return a+r.pc},0)/multi.length*10)/10:0;
+    var since=gs.length?prDay(key(new Date(Math.min.apply(0,gs.map(function(r){return r.f.ts}))))):"";
+    c.appendChild(h("p","meta","Every receipt you add records what each item cost. Each item compares its first price with its newest."+(since?" Prices since "+since+".":"")));
+    var sm=h("div");sm.style.cssText="font-weight:700;margin:6px 0 4px";sm.textContent=multi.length?up.length+" went up · "+dn.length+" went down · "+(multi.length-up.length-dn.length)+" the same. Average change "+(avg>0?"+":"")+avg+"%.":"No item has been bought twice yet. Prices will compare after the next receipts.";c.appendChild(sm);
+    /* what the 2027 plan costs now, against the October prices */
+    var yrNew=0,yrOld=0;PLAN.forEach(function(it){var n=it.q.reduce(function(a,b){return a+b},0);yrNew+=n*planPrice(it);yrOld+=n*it.p});
+    if(yrNew!==yrOld){var yp=h("div","meta","📅 "+PLANY+" plan at today’s prices: "+money(yrNew)+" (was "+money(yrOld)+" at October prices, "+(yrNew>yrOld?"+":"")+prPct(yrOld,yrNew)+"%)");yp.style.fontWeight="600";c.appendChild(yp)}
+    var q=h("input");q.placeholder="🔍 Find an item";q.value=PRQ;q.style.margin="8px 0 6px";q.oninput=function(){PRQ=q.value;list()};c.appendChild(q);
+    var ch=h("div");ch.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px";c.appendChild(ch);
+    [["all","All",gs.length],["up","Went up",up.length],["down","Went down",dn.length],["plan","Monthly plan",gs.filter(function(r){return r.plan}).length],["one","One price so far",gs.length-multi.length]].forEach(function(o){
+      var b=h("button",PRF===o[0]?"go":"quiet",o[1]+" ("+o[2]+")");b.type="button";b.style.cssText="padding:6px 12px;font-size:.85rem;border-radius:999px;text-decoration:none"+(PRF===o[0]?"":";background:rgba(128,128,128,.14)");b.onclick=function(){PRF=o[0];draw()};ch.appendChild(b)});
+    var box=h("div");c.appendChild(box);
+    function list(){box.textContent="";var t=stkNorm(PRQ);
+      var rs=gs.filter(function(r){return (PRF==="all"||(PRF==="up"&&r.n>1&&r.pc>0)||(PRF==="down"&&r.n>1&&r.pc<0)||(PRF==="plan"&&r.plan)||(PRF==="one"&&r.n===1))&&(!t||stkNorm(r.name).indexOf(t)>=0)});
+      rs.sort(function(a,b){return (b.n>1)-(a.n>1)||Math.abs(b.pc)-Math.abs(a.pc)||a.name.localeCompare(b.name)});
+      if(!rs.length){box.appendChild(h("p","meta","Nothing here."));return}
+      rs.forEach(function(r){var d=h("details");d.style.cssText="border-top:1px solid rgba(128,128,128,.2);padding:9px 0";
+        var s=h("summary");s.style.cssText="cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px";
+        var nm=h("div");nm.style.cssText="flex:1;min-width:0";var b=h("b",null,r.name);b.style.cssText="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";nm.appendChild(b);
+        nm.appendChild(h("div","meta",r.n>1?money(r.f.price)+" → "+money(r.l.price)+" · "+r.n+" prices":"Only "+prDay(r.l.date)+(r.l.shop?" · "+r.l.shop:"")));s.appendChild(nm);
+        if(r.n>1)s.appendChild(prSpark(r.g.pts));var rt=h("div");rt.style.cssText="text-align:right;flex:none";rt.appendChild(h("b",null,money(r.l.price)));rt.appendChild(h("br"));if(r.n>1)rt.appendChild(prBadge(r.pc));s.appendChild(rt);d.appendChild(s);
+        var tb=h("table");tb.style.cssText="width:100%;border-collapse:collapse;font-size:.85rem;margin-top:6px";
+        var hr=h("tr");["Date","Where","Price each","Change"].forEach(function(x,i){var th=h("th",null,x);th.style.cssText="text-align:"+(i>1?"right":"left")+";padding:4px;opacity:.7;font-weight:600";hr.appendChild(th)});tb.appendChild(hr);
+        r.g.pts.slice().reverse().forEach(function(p,i,arr){var pv=arr[i+1],tr=h("tr");tr.style.borderTop="1px solid rgba(128,128,128,.15)";
+          [prDay(p.date),(p.shop||"—")+(p.size?" · "+p.size:"")+(p.qty>1?" · bought "+p.qty:""),money(p.price)].forEach(function(x,j){var td=h("td",null,x);td.style.cssText="padding:5px 4px;text-align:"+(j>1?"right":"left");tr.appendChild(td)});
+          var tc=h("td");tc.style.cssText="padding:5px 4px;text-align:right";if(pv)tc.appendChild(prBadge(prPct(pv.price,p.price)));else tc.textContent="first";tr.appendChild(tc);tb.appendChild(tr)});
+        d.appendChild(tb);box.appendChild(d)})}
+    list();
+  }
+  draw();
+}
+function prBtn(){var b=h("button","quiet","📈 Price compare");b.type="button";b.style.cssText="display:block;margin-top:8px;padding:8px 14px;border-radius:999px;font-weight:700";b.onclick=priceCompare;return b}
+/* the month's plan as a list to send to the shop */
+function planSend(mi,rows){
+  var mn=PLANMN[mi]+" "+PLANY,tot=rows.reduce(function(a,r){return a+r.amt},0);
+  var txt="Hello "+PLANSHOP+", please here is Janet’s order for "+mn+":\n\n"+rows.map(function(r,i){return (i+1)+". "+r.it.t+" — "+r.qty+" — "+money(r.amt)}).join("\n")+"\n\nTotal: "+money(tot)+"\n\nThank you.";
+  return {txt:txt,tot:tot,mn:mn};
+}
+function planSheet(mi,rows){
+  var o=planSend(mi,rows);
+  var body="<table><tr><th>#</th><th>Item</th><th>Quantity</th><th style='text-align:right'>Price each</th><th style='text-align:right'>Amount</th></tr>"+rows.map(function(r,i){return "<tr><td>"+(i+1)+"</td><td>"+rpEsc(r.it.t)+"</td><td>"+rpEsc(r.qty)+"</td><td style='text-align:right'>"+rpEsc(money(r.p))+"</td><td style='text-align:right'>"+rpEsc(money(r.amt))+"</td></tr>"}).join("")+"<tr><td></td><td colspan='3'><b>Total</b></td><td style='text-align:right'><b>"+rpEsc(money(o.tot))+"</b></td></tr></table>";
+  var css="body{font:14px/1.4 -apple-system,Helvetica,Arial,sans-serif;color:#111;margin:24px}h1{margin:0 0 4px}.m{color:#555;margin-bottom:14px}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ddd;padding:7px 8px;text-align:left}th{background:#f3f4f6;font-size:.8rem}";
+  rpShow("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Order "+rpEsc(o.mn)+"</title><style>"+css+"</style></head><body><h1>Order for "+rpEsc(o.mn)+"</h1><div class='m'>For "+rpEsc(PLANSHOP)+" · Janet Chuku · "+rows.length+" items · prepared "+rpEsc(new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}))+"</div>"+body+"</body></html>","Order-"+PLANSHOP.replace(/[^\w]+/g,"-")+"-"+o.mn.replace(/\s+/g,"-")+".html");
+}
 var PLANMN=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function planChk(it){var m=it.k.match(/^(\d+)_(\d+)$/),c=CHK[+m[1]],i=c&&c[2][+m[2]];return i?{k:it.k,item:i[0],section:c[1]}:null}
-function planMonth(mi){return PLAN.filter(function(it){return it.q[mi]>0}).map(function(it){var n=it.q[mi];return {it:it,n:n,amt:n*it.p,qty:n+(it.u?" "+(n===1?it.u.replace(/s$/,""):it.u):"")}})}
+function planMonth(mi){return PLAN.filter(function(it){return it.q[mi]>0}).map(function(it){var n=it.q[mi],p=planPrice(it);return {it:it,n:n,p:p,amt:n*p,qty:n+(it.u?" "+(n===1?it.u.replace(/s$/,""):it.u):"")}})}
 function planTotal(mi){return planMonth(mi).reduce(function(a,r){return a+r.amt},0)}
 /* on the 1st of each month (or the first time Daddy opens the hub that month), that month's items go on the shopping list */
 var PLANBUSY={};
@@ -3559,7 +3648,7 @@ function planRun(){
     var id="plan_"+mk+"_"+r.it.id;if((S.xo||[]).some(function(x){return x.id===id}))return null;
     return db.doc("expenses/"+id).get().then(function(sn){if(sn&&sn.exists)return null;
       var rec={kind:"shop",date:key(now),title:r.it.t,note:(r.it.d>=90?"Quarterly plan":"Monthly plan")+" · "+label,by:myId,status:"requested",prio:3,ts:Date.now(),
-        qty:r.qty,days:r.it.d,store:PLANSHOP,est:r.it.p,estShop:PLANSHOP,estTs:PLANTS,plan:mk,planAmt:r.amt};
+        qty:r.qty,days:r.it.d,store:PLANSHOP,est:r.p,estShop:(planLast(r.it)||{}).shop||PLANSHOP,estTs:(planLast(r.it)||{}).ts||PLANTS,plan:mk,planAmt:r.amt};
       var ck=planChk(r.it);if(ck){rec.chk=ck;rec.cat=ck.section}
       return db.doc("expenses/"+id).set(rec)});
   })).then(function(){var ad=Object.assign({},st.added||{});ad[mk]=Date.now();return xtDoc("shop_plan",{kind:"shopplan",added:ad})})
@@ -3570,15 +3659,29 @@ function planCard(){
   d.open=!!FOLDOPEN.plan;d.addEventListener("toggle",function(){FOLDOPEN.plan=d.open});
   var sm=h("summary");sm.style.cssText="cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center";
   sm.appendChild(h("b",null,"📅 Janet’s "+PLANY+" shopping plan"));var yr=0;for(var i=0;i<12;i++)yr+=planTotal(i);sm.appendChild(h("span","meta",money(yr)+" for the year ▾"));d.appendChild(sm);
-  d.appendChild(h("p","meta","From 1 January "+PLANY+", each month’s items are added to “Waiting to be bought” on the 1st. Quarterly items (soap, powder and hair care) come in January, April, July and October. When an item is bought and confirmed, its Checklist meter starts. Prices are from the "+PLANSHOP+" receipt of 11 October 2026."));
+  d.appendChild(h("p","meta","From 1 January "+PLANY+", each month’s items are added to “Waiting to be bought” on the 1st. Quarterly items (soap, powder and hair care) come in January, April, July and October. When an item is bought and confirmed, its Checklist meter starts. Prices start from the "+PLANSHOP+" receipt of 11 October 2026 and update by themselves from the newest receipt for each item. Open a month, tick what you want, and send the list to "+PLANSHOP+"."));
   var tip=h("p","meta","🚽 January to March is potty training, so diapers go down from 4 packs to 3, then 2, then 1 pack a month for nights. Nutribom also goes down as Janet eats more family food: 17 packs a month, then 14, 12 and 10.");tip.style.fontWeight="600";d.appendChild(tip);
   PLANMN.forEach(function(mn,mi){
     var md=h("details");md.style.cssText="border-top:1px solid rgba(128,128,128,.2);padding:8px 0";md.open=mi===cur;
     var s2=h("summary");s2.style.cssText="cursor:pointer;display:flex;justify-content:space-between;gap:8px";
     var lb=h("b",null,mn+" "+PLANY);if(PLANQ[mi]){lb.appendChild(document.createTextNode(" "));lb.appendChild(xtChip("Quarterly","#7a4be0"))}
     s2.appendChild(lb);s2.appendChild(h("span",null,money(planTotal(mi))));md.appendChild(s2);
-    planMonth(mi).forEach(function(r){var ln=h("div","meta",r.it.t+": "+r.qty+(r.n>1?" × "+money(r.it.p):"")+" = "+money(r.amt));ln.style.marginTop="4px";md.appendChild(ln)});
+    var rows=planMonth(mi),on=rows.map(function(){return true}),tb=h("table");tb.style.cssText="width:100%;border-collapse:collapse;font-size:.88rem;margin-top:6px";
+    var hr=h("tr");["","Item","Quantity","Amount"].forEach(function(x,i){var th=h("th",null,x);th.style.cssText="padding:5px 4px;opacity:.7;font-weight:600;text-align:"+(i===3?"right":"left");hr.appendChild(th)});tb.appendChild(hr);
+    var tt=h("b"),sb=h("button","go","📤 Send list to "+PLANSHOP),pb=h("button","quiet","📄 Download");
+    function sum(){var p=rows.filter(function(r,i){return on[i]});tt.textContent=money(p.reduce(function(a,r){return a+r.amt},0));sb.disabled=pb.disabled=!p.length;return p}
+    rows.forEach(function(r,i){var tr=h("tr");tr.style.borderTop="1px solid rgba(128,128,128,.15)";var c0=h("td"),cb=h("input");cb.type="checkbox";cb.checked=true;cb.style.cssText="width:20px;height:20px;margin:0";cb.onchange=function(){on[i]=cb.checked;tr.style.opacity=cb.checked?"":".45";sum()};c0.style.cssText="padding:6px 4px;width:24px";c0.appendChild(cb);tr.appendChild(c0);
+      var c1=h("td");c1.style.padding="6px 4px";c1.appendChild(document.createTextNode(r.it.t));var lp=planLast(r.it);if(r.p!==r.it.p){var pc=prPct(r.it.p,r.p),ch=h("div","meta",(pc>0?"▲ ":"▼ ")+Math.abs(pc)+"% · was "+money(r.it.p)+(r.n>1?", now "+money(r.p)+" each":""));ch.style.color=pc>0?"#d93025":"#1e8e3e";c1.appendChild(ch)}else if(r.n>1)c1.appendChild(h("div","meta",money(r.p)+" each"));tr.appendChild(c1);
+      var c2=h("td",null,r.qty);c2.style.cssText="padding:6px 4px;white-space:nowrap";tr.appendChild(c2);var c3=h("td",null,money(r.amt));c3.style.cssText="padding:6px 4px;text-align:right;white-space:nowrap";tr.appendChild(c3);tb.appendChild(tr)});
+    var fr=h("tr");fr.style.borderTop="2px solid rgba(128,128,128,.35)";var f1=h("td");f1.colSpan=3;f1.style.padding="7px 4px";f1.appendChild(h("b",null,"Total ticked"));fr.appendChild(f1);var f2=h("td");f2.style.cssText="padding:7px 4px;text-align:right";f2.appendChild(tt);fr.appendChild(f2);tb.appendChild(fr);
+    md.appendChild(tb);sum();
+    var bt=h("div");bt.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";sb.type=pb.type="button";
+    sb.onclick=async function(){var o=planSend(mi,sum());if(navigator.share&&/iPhone|iPad|Android/i.test(navigator.userAgent)){try{await navigator.share({text:o.txt});return}catch(e){if(e&&e.name==="AbortError")return}}window.open("https://wa.me/?text="+encodeURIComponent(o.txt),"_blank")};
+    pb.onclick=function(){planSheet(mi,sum())};
+    var cp=h("button","quiet","📋 Copy");cp.type="button";cp.onclick=function(){var o=planSend(mi,sum());(navigator.clipboard?navigator.clipboard.writeText(o.txt):Promise.reject()).then(function(){cp.textContent="✓ Copied";setTimeout(function(){cp.textContent="📋 Copy"},1800)}).catch(function(){prompt("Copy the list:",o.txt)})};
+    bt.appendChild(sb);bt.appendChild(cp);bt.appendChild(pb);md.appendChild(bt);
     d.appendChild(md)});
+  d.appendChild(prBtn());
   return d;
 }
 function xtShop(){
@@ -3701,7 +3804,7 @@ function xtShop(){
       a.appendChild(xtBtn("Reveal to everyone",function(){if(confirm("Show this to everyone? It will stop being a surprise."))db.doc("expenses/"+x.id).update({share:null}).catch(fail)},"quiet"))}
     if(x.by===myId||isOwner)a.appendChild(xtBtn("Cancel request",function(){if(confirm("Remove this request?"))db.doc("expenses/"+x.id).delete().catch(fail)},"quiet"));
     r.appendChild(a)},function(c){
-      try{var pn=0,tot=0;waitList.forEach(function(x){var q=(x.plan&&x.est>0?{price:x.est}:null)||priceFor(x)||(x.est>0?{price:x.est}:null);if(q){pn++;var qn=parseFloat(String(x.qty||"1").replace(/[^\d.]/g,""))||1;tot+=q.price*qn}});
+      try{var pn=0,tot=0;waitList.forEach(function(x){var pid0=x.plan&&String(x.id||"").replace(/^plan_\d{4}-\d{2}_/,""),pit0=pid0&&PLAN.filter(function(p){return p.id===pid0})[0],q=(pit0?{price:planPrice(pit0)}:null)||(x.plan&&x.est>0?{price:x.est}:null)||priceFor(x)||(x.est>0?{price:x.est}:null);if(q){pn++;var qn=parseFloat(String(x.qty||"1").replace(/[^\d.]/g,""))||1;tot+=q.price*qn}});
         if(waitList.length){var et=h("div","meta","💰 Estimated cost: "+money(tot)+" ("+pn+" of "+waitList.length+" items have a known price)");et.style.fontWeight="700";c.appendChild(et)}}catch(e){}
       c.appendChild(h("p","meta","Going shopping? Pick where you are going to see just that list, and download it to take with you. Tick an item when you have bought it. It moves to “Bought, waiting for confirmation”; when the other parent confirms, it moves to Completed and shows on the Checklist."));
       var chips=h("div");chips.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0";
