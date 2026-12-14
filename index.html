@@ -1092,7 +1092,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">14 Dec 2026 · 07:50</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">14 Dec 2026 · 07:45</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -3524,7 +3524,7 @@ var SHF="all";
 var PLANY=2027,PLANQ=[1,0,0,1,0,0,1,0,0,1,0,0],PLANSHOP="One Stop Baby Shop",PLANTS=new Date(2026,9,11).getTime();
 var PLAN=[
  {id:"nido",t:"Nestle Nido 2.2kg",u:"tin",p:65000,d:30,k:"0_0",q:[1,1,1,1,1,1,1,1,1,1,1,1]},
- {id:"nutribom",t:"Nutribom",u:"packs",p:2500,d:30,k:"0_1",q:[17,17,17,14,14,14,12,12,12,10,10,10]},
+ {id:"nutribom",t:"Nutribom",u:"packs",p:2500,d:30,k:"0_1",q:[8,8,8,7,7,7,6,6,6,5,5,5]},
  {id:"wellkid",t:"Wellkid Baby & Infant vitamins",u:"bottle",p:18000,d:30,k:"5_6",q:[1,1,1,1,1,1,1,1,1,1,1,1]},
  {id:"diapers",t:"Softcare diapers",u:"packs",p:12000,d:30,k:"1_0",q:[4,3,2,1,1,1,1,1,1,1,1,1]},
  {id:"wipes",t:"Angel baby wipes",u:"packs",p:1500,d:30,k:"1_1",q:[4,4,4,4,4,4,4,4,4,4,4,4]},
@@ -3660,7 +3660,7 @@ function planCard(){
   var sm=h("summary");sm.style.cssText="cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center";
   sm.appendChild(h("b",null,"📅 Janet’s "+PLANY+" shopping plan"));var yr=0;for(var i=0;i<12;i++)yr+=planTotal(i);sm.appendChild(h("span","meta",money(yr)+" for the year ▾"));d.appendChild(sm);
   d.appendChild(h("p","meta","From 1 January "+PLANY+", each month’s items are added to “Waiting to be bought” on the 1st. Quarterly items (soap, powder and hair care) come in January, April, July and October. When an item is bought and confirmed, its Checklist meter starts. Prices start from the "+PLANSHOP+" receipt of 11 October 2026 and update by themselves from the newest receipt for each item. Open a month, tick what you want, and send the list to "+PLANSHOP+"."));
-  var tip=h("p","meta","🚽 January to March is potty training, so diapers go down from 4 packs to 3, then 2, then 1 pack a month for nights. Nutribom also goes down as Janet eats more family food: 17 packs a month, then 14, 12 and 10.");tip.style.fontWeight="600";d.appendChild(tip);
+  var tip=h("p","meta","🚽 January to March is potty training, so diapers go down from 4 packs to 3, then 2, then 1 pack a month for nights. Nutribom also goes down as Janet eats more family food: 8 packs a month (what she used from the end of November to the end of December), then 7, 6 and 5.");tip.style.fontWeight="600";d.appendChild(tip);
   PLANMN.forEach(function(mn,mi){
     var md=h("details");md.style.cssText="border-top:1px solid rgba(128,128,128,.2);padding:8px 0";md.open=mi===cur;
     var s2=h("summary");s2.style.cssText="cursor:pointer;display:flex;justify-content:space-between;gap:8px";
