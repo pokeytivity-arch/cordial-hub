@@ -2101,14 +2101,14 @@ var CHK=[
 ["🛁","Bathing and skin care",[["Baby soap, shampoo and lotion"],["Powder"],["Towel and washcloths"],["Sunscreen"],["Mosquito repellent for babies"],["Hair products and a soft detangler"]]],
 ["👕","Clothing",[["Everyday outfits"],["Sleepwear"],["Socks"],["Shoes","Re-check size every few months"],["Light and warm layers"]]],
 ["🛏️","Sleep",[["Bed or cot and mattress"],["Bedding"],["Mosquito net","Important"],["Night light"],["Comfort toy"]]],
-["🩺","Health and safety",[["Thermometer"],["First-aid basics"],["Children’s fever syrup","Dose exactly as the label says"],["Immunisation card up to date"],["Socket covers and child-proofing"],["Safety gate if you have stairs"]]],
+["🩺","Health and safety",[["Thermometer"],["First-aid basics"],["Children’s fever syrup","Dose exactly as the label says"],["Immunisation card up to date"],["Socket covers and child-proofing"],["Safety gate if you have stairs"],["Vitamins","e.g. Wellkid"]]],
 ["🧸","Play and learning",[["Building blocks"],["Picture books"],["Puzzles"],["Crayons and paper"],["Soft toys"]]],
 ["🚗","Travel and outings",[["Car seat","Most important for rides"],["Stroller"],["Diaper bag"],["Small backpack"]]],
 ["🎒","School items",[["Uniform"],["School bag"],["Lunch box and water bottle"],["School shoes"],["Stationery"]]]
 ];
 var CHKSHUT={},CHKASK=null,CHKHN=20,CHKSHOP=null;
 /* things that get used up: ticking one starts a meter that drains over the time you say it will last */
-var CHKCONS=["Milk or formula","Baby cereal and foods","Yogurt and snacks","Diapers","Wipes","Rash cream","Baby soap, shampoo and lotion","Powder","Sunscreen","Mosquito repellent for babies","Hair products and a soft detangler","Training pants","Children’s fever syrup"];
+var CHKCONS=["Milk or formula","Baby cereal and foods","Yogurt and snacks","Diapers","Wipes","Rash cream","Baby soap, shampoo and lotion","Powder","Sunscreen","Mosquito repellent for babies","Hair products and a soft detangler","Training pants","Children’s fever syrup","Vitamins"];
 function chkDur(d){return d%30===0?(d/30)+(d===30?" month":" months"):d%7===0?(d/7)+(d===7?" week":" weeks"):d+" days"}
 var CHKSTORES=["Amazon","One Stop Baby Shop","Wuse Market","Temu"];
 /* "Where will it be bought?": pick a shop or type another */
@@ -2179,9 +2179,9 @@ function chkBuy(nd,i,sec,role,days){
 /* purchases from receipts tick the matching Checklist item (by the buyer; the other parent confirms as usual) */
 var CHKMAP=[
  [/tooth/,null], [/wipe/,"Wipes"],[/diaper|pamper|nappy|nappies|huggies|molfix/,"Diapers"],[/rash|sudocrem|zinc/,"Rash cream"],[/training pant|pull.?up/,"Training pants"],[/potty/,"Potty or toilet-training seat"],[/changing mat|disposal bag/,"Changing mat and disposal bags"],
- [/formula|milk|aptamil|nido|peak|cowbell|similac|nan\b/,"Milk or formula"],[/cereal|cerelac|nutribone|golden morn|baby food|puree/,"Baby cereal and foods"],[/yogh?urt|snack|biscuit|crackers|juice/,"Yogurt and snacks"],[/bowl|plate|spoon|cutlery|fork/,"Bowls, plates and cutlery"],[/sippy|water bottle|cup/,"Sippy cup and water bottle"],[/\bbib/,"Bibs"],[/flask/,"Hot Water Flask"],
+ [/formula|milk|aptamil|nido|peak|cowbell|similac|nan\b/,"Milk or formula"],[/cereal|cerelac|nutribone|nutribom|golden morn|baby food|puree/,"Baby cereal and foods"],[/yogh?urt|snack|biscuit|crackers|juice/,"Yogurt and snacks"],[/bowl|plate|spoon|cutlery|fork/,"Bowls, plates and cutlery"],[/sippy|water bottle|cup/,"Sippy cup and water bottle"],[/\bbib/,"Bibs"],[/flask/,"Hot Water Flask"],
  [/soap|shampoo|lotion|body wash|bath|petroleum jelly|vaseline|jelly|baby oil|cream|perfume|cologne|antiseptic|carex|purit|dettol/,"Baby soap, shampoo and lotion"],[/powder/,"Powder"],[/towel|washcloth/,"Towel and washcloths"],[/sunscreen|sunblock/,"Sunscreen"],[/repellent|mosquito spray/,"Mosquito repellent for babies"],[/detangl|hair|comb|hairbrush/,"Hair products and a soft detangler"],
- [/thermometer/,"Thermometer"],[/plaster|bandage|first.?aid|cotton wool|gauze/,"First-aid basics"],[/paracetamol|calpol|fever|emzor|panadol|syrup|vitamin|babyrex|mixture/,"Children’s fever syrup"],
+ [/thermometer/,"Thermometer"],[/plaster|bandage|first.?aid|cotton wool|gauze/,"First-aid basics"],[/vitamin|wellkid|multivit/,"Vitamins"],[/paracetamol|calpol|fever|emzor|panadol|syrup|babyrex|mixture/,"Children’s fever syrup"],
  [/block|lego/,"Building blocks"],[/book/,"Picture books"],[/puzzle/,"Puzzles"],[/crayon|colou?ring|drawing/,"Crayons and paper"],[/teddy|soft toy|plush|doll/,"Soft toys"],
  [/car seat/,"Car seat"],[/stroller|pram|buggy/,"Stroller"],[/diaper bag/,"Diaper bag"],[/backpack/,"Small backpack"],
  [/mattress|\bcot\b|crib/,"Bed or cot and mattress"],[/bedding|bedsheet|blanket|pillow|duvet/,"Bedding"],[/mosquito net/,"Mosquito net"],[/night light/,"Night light"],
@@ -3522,6 +3522,65 @@ function shopCsvDl(list,label){
   a.href=URL.createObjectURL(blob);a.download="Shopping-list-"+(label&&label!=="all"?label.replace(/[^\w]+/g,"-")+"-":"")+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
 }
 var SHF="all";
+/* Janet's 2027 shopping plan (set 14 Dec 2026). Prices from the One Stop Baby Shop receipt of 11 Oct 2026.
+   q = quantity for each month, January to December. Quarterly items come in January, April, July and October.
+   Nutribom goes down as she eats more family food; diapers go down while she potty trains (Jan to Mar). */
+var PLANY=2027,PLANQ=[1,0,0,1,0,0,1,0,0,1,0,0],PLANSHOP="One Stop Baby Shop",PLANTS=new Date(2026,9,11).getTime();
+var PLAN=[
+ {id:"nido",t:"Nestle Nido 2.2kg",u:"tin",p:65000,d:30,k:"0_0",q:[1,1,1,1,1,1,1,1,1,1,1,1]},
+ {id:"nutribom",t:"Nutribom",u:"packs",p:2500,d:30,k:"0_1",q:[17,17,17,14,14,14,12,12,12,10,10,10]},
+ {id:"wellkid",t:"Wellkid Baby & Infant vitamins",u:"bottle",p:18000,d:30,k:"5_6",q:[1,1,1,1,1,1,1,1,1,1,1,1]},
+ {id:"diapers",t:"Softcare diapers",u:"packs",p:12000,d:30,k:"1_0",q:[4,3,2,1,1,1,1,1,1,1,1,1]},
+ {id:"wipes",t:"Angel baby wipes",u:"packs",p:1500,d:30,k:"1_1",q:[4,4,4,4,4,4,4,4,4,4,4,4]},
+ {id:"sudocrem",t:"Sudocrem",u:"tub",p:12500,d:30,k:"1_2",q:[1,1,1,1,1,1,1,1,1,1,1,1]},
+ {id:"soap",t:"Boots baby bar soap",u:"bars",p:9500,d:90,k:"2_0",q:PLANQ.map(function(v){return v*3})},
+ {id:"powder",t:"Chicco baby powder 150g",u:"",p:10500,d:90,k:"2_1",q:PLANQ},
+ {id:"shampoo",t:"Amal hair-gro shampoo 250ml",u:"",p:4600,d:90,k:"2_5",q:PLANQ},
+ {id:"conditioner",t:"Amal hair-gro leave-in conditioner",u:"",p:4600,d:90,k:"2_5",q:PLANQ},
+ {id:"detangler",t:"Amal easy comb detangler 250ml",u:"",p:4600,d:90,k:"2_5",q:PLANQ},
+ {id:"booster",t:"Amal kiddies follicle booster",u:"",p:4600,d:90,k:"2_5",q:PLANQ},
+ {id:"butter",t:"Amal hair-grow butter 500ml",u:"",p:10950,d:90,k:"2_5",q:PLANQ},
+ {id:"chiccodet",t:"Chicco baby moments detangler",u:"",p:8500,d:90,k:"2_5",q:PLANQ}
+];
+var PLANMN=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function planChk(it){var m=it.k.match(/^(\d+)_(\d+)$/),c=CHK[+m[1]],i=c&&c[2][+m[2]];return i?{k:it.k,item:i[0],section:c[1]}:null}
+function planMonth(mi){return PLAN.filter(function(it){return it.q[mi]>0}).map(function(it){var n=it.q[mi];return {it:it,n:n,amt:n*it.p,qty:n+(it.u?" "+(n===1?it.u.replace(/s$/,""):it.u):"")}})}
+function planTotal(mi){return planMonth(mi).reduce(function(a,r){return a+r.amt},0)}
+/* on the 1st of each month (or the first time Daddy opens the hub that month), that month's items go on the shopping list */
+var PLANBUSY={};
+function planRun(){
+  if(!canWrite||OBS||!db||!xtIsPayer()||!(S.xo||[]).length)return;
+  var now=new Date();if(now.getFullYear()!==PLANY)return;
+  var mi=now.getMonth(),mk=PLANY+"-"+pad(mi+1);if(PLANBUSY[mk])return;
+  var st=(S.xo||[]).filter(function(x){return x.id==="shop_plan"})[0]||{};if((st.added||{})[mk])return;
+  PLANBUSY[mk]=1;
+  var label=PLANMN[mi]+" "+PLANY,q=PLANQ[mi];
+  Promise.all(planMonth(mi).map(function(r){
+    var id="plan_"+mk+"_"+r.it.id;if((S.xo||[]).some(function(x){return x.id===id}))return null;
+    return db.doc("expenses/"+id).get().then(function(sn){if(sn&&sn.exists)return null;
+      var rec={kind:"shop",date:key(now),title:r.it.t,note:(r.it.d>=90?"Quarterly plan":"Monthly plan")+" · "+label,by:myId,status:"requested",prio:3,ts:Date.now(),
+        qty:r.qty,days:r.it.d,store:PLANSHOP,est:r.it.p,estShop:PLANSHOP,estTs:PLANTS,plan:mk,planAmt:r.amt};
+      var ck=planChk(r.it);if(ck){rec.chk=ck;rec.cat=ck.section}
+      return db.doc("expenses/"+id).set(rec)});
+  })).then(function(){var ad=Object.assign({},st.added||{});ad[mk]=Date.now();return xtDoc("shop_plan",{kind:"shopplan",added:ad})})
+    .catch(function(e){delete PLANBUSY[mk];fail(e)});
+}
+function planCard(){
+  var d=h("details","card"),now=new Date(),cur=now.getFullYear()===PLANY?now.getMonth():now.getFullYear()<PLANY?0:-1;
+  d.open=!!FOLDOPEN.plan;d.addEventListener("toggle",function(){FOLDOPEN.plan=d.open});
+  var sm=h("summary");sm.style.cssText="cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center";
+  sm.appendChild(h("b",null,"📅 Janet’s "+PLANY+" shopping plan"));var yr=0;for(var i=0;i<12;i++)yr+=planTotal(i);sm.appendChild(h("span","meta",money(yr)+" for the year ▾"));d.appendChild(sm);
+  d.appendChild(h("p","meta","From 1 January "+PLANY+", each month’s items are added to “Waiting to be bought” on the 1st. Quarterly items (soap, powder and hair care) come in January, April, July and October. When an item is bought and confirmed, its Checklist meter starts. Prices are from the "+PLANSHOP+" receipt of 11 October 2026."));
+  var tip=h("p","meta","🚽 January to March is potty training, so diapers go down from 4 packs to 3, then 2, then 1 pack a month for nights. Nutribom also goes down as Janet eats more family food: 17 packs a month, then 14, 12 and 10.");tip.style.fontWeight="600";d.appendChild(tip);
+  PLANMN.forEach(function(mn,mi){
+    var md=h("details");md.style.cssText="border-top:1px solid rgba(128,128,128,.2);padding:8px 0";md.open=mi===cur;
+    var s2=h("summary");s2.style.cssText="cursor:pointer;display:flex;justify-content:space-between;gap:8px";
+    var lb=h("b",null,mn+" "+PLANY);if(PLANQ[mi]){lb.appendChild(document.createTextNode(" "));lb.appendChild(xtChip("Quarterly","#7a4be0"))}
+    s2.appendChild(lb);s2.appendChild(h("span",null,money(planTotal(mi))));md.appendChild(s2);
+    planMonth(mi).forEach(function(r){var ln=h("div","meta",r.it.t+": "+r.qty+(r.n>1?" × "+money(r.it.p):"")+" = "+money(r.amt));ln.style.marginTop="4px";md.appendChild(ln)});
+    d.appendChild(md)});
+  return d;
+}
 function xtShop(){
   var box=$("#xs-shop");if(!box)return;box.textContent="";
   var f=h("div","card");f.appendChild(h("h2",null,"Shopping list"));
@@ -3605,7 +3664,7 @@ function xtShop(){
     }catch(e){fail(e)}
     addb.disabled=false});f.appendChild(addb)}
   else f.appendChild(h("p","meta","You can view the list but not add to it."));
-  box.appendChild(f);
+  box.appendChild(f);try{box.appendChild(planCard())}catch(e){}try{planRun()}catch(e){}
   var items=(S.xo||[]).filter(function(x){return x.kind==="shop"}).sort(function(a,b){return shPrio(a)-shPrio(b)||(b.ts||0)-(a.ts||0)});
   function when(ts){return ts?new Date(ts).toLocaleDateString(undefined,{day:"numeric",month:"short"}):""}
   function group(title,list,draw,pre){
@@ -3617,7 +3676,7 @@ function xtShop(){
       top.appendChild(h("b",null,x.title));r.appendChild(top);
       var meta="Requested by "+xtName(x.by)+" · "+when(x.ts);
       if(x.note)meta+=" · "+x.note;r.appendChild(h("div","meta",meta));
-      var det=[];if(x.brand)det.push("Brand: "+x.brand);if(x.qty)det.push("Qty: "+x.qty);if(x.days)det.push("Lasts about "+chkDur(x.days));if(x.store)det.push("Buy at: "+x.store);try{var pf=priceFor(x)||(x.est>0?{price:x.est,shop:x.estShop||"",ts:x.estTs||x.ts}:null);if(pf){det.push("Last price: "+money(pf.price)+(pf.shop?" at "+pf.shop:"")+" ("+new Date(pf.ts).toLocaleDateString(undefined,{day:"numeric",month:"short"})+")");if(x.days>0)det.push("≈ "+money(pf.price*30/x.days)+" a month")}else det.push("No price yet")}catch(e){}if(x.chk){det.push("From the checklist");var lq=chkLastMap()[x.chk.k];if(lq)det.push("Last bought "+new Date(lq.ts).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}))}if(det.length){var dd=h("div","meta",det.join(" · "));dd.style.fontWeight="600";r.appendChild(dd)}
+      var det=[];if(x.brand)det.push("Brand: "+x.brand);if(x.qty)det.push("Qty: "+x.qty);if(x.days)det.push("Lasts about "+chkDur(x.days));if(x.store)det.push("Buy at: "+x.store);if(x.plan&&x.planAmt>0){var dp=h("div","meta","📅 Planned: "+x.qty+" = "+money(x.planAmt));dp.style.fontWeight="700";r.appendChild(dp)}try{var pf=x.plan&&x.est>0?{price:x.est,shop:x.estShop||"",ts:x.estTs||x.ts}:priceFor(x)||(x.est>0?{price:x.est,shop:x.estShop||"",ts:x.estTs||x.ts}:null);if(pf){det.push("Last price: "+money(pf.price)+(pf.shop?" at "+pf.shop:"")+" ("+new Date(pf.ts).toLocaleDateString(undefined,{day:"numeric",month:"short"})+")");if(x.days>0&&!x.plan)det.push("≈ "+money(pf.price*30/x.days)+" a month")}else det.push("No price yet")}catch(e){}if(x.chk){det.push("From the checklist");var lq=chkLastMap()[x.chk.k];if(lq)det.push("Last bought "+new Date(lq.ts).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}))}if(det.length){var dd=h("div","meta",det.join(" · "));dd.style.fontWeight="600";r.appendChild(dd)}
       if(x.link){var la=h("a","meta","🔗 Open link");la.href=x.link;la.target="_blank";la.rel="noopener noreferrer";la.style.textDecoration="underline";r.appendChild(la)}
       if(x.photo&&x.photo.path){var pim=h("img");pim.alt="Reference photo";pim.style.cssText="width:84px;height:84px;object-fit:cover;border-radius:10px;margin-top:4px;cursor:pointer;background:rgba(127,127,127,.2)";signed(x.photo.path).then(function(u){pim.src=u}).catch(function(){});pim.onclick=function(){signed(x.photo.path).then(function(u){preview(Object.assign({},x.photo,{url:u}))})};r.appendChild(pim)}
       draw(x,r,top);var sl2=selfieLinks(x,[["selfie","Requested"],["selfie_fulfilled","Fulfilled"],["selfie_confirmed","Confirmed"]]);if(sl2)r.appendChild(sl2);var ssh=shareLine(x,"expenses");if(ssh)r.appendChild(ssh);c.appendChild(r)});
@@ -3642,7 +3701,7 @@ function xtShop(){
       a.appendChild(xtBtn("Reveal to everyone",function(){if(confirm("Show this to everyone? It will stop being a surprise."))db.doc("expenses/"+x.id).update({share:null}).catch(fail)},"quiet"))}
     if(x.by===myId||isOwner)a.appendChild(xtBtn("Cancel request",function(){if(confirm("Remove this request?"))db.doc("expenses/"+x.id).delete().catch(fail)},"quiet"));
     r.appendChild(a)},function(c){
-      try{var pn=0,tot=0;waitList.forEach(function(x){var q=priceFor(x)||(x.est>0?{price:x.est}:null);if(q){pn++;var qn=parseFloat(String(x.qty||"1").replace(/[^\d.]/g,""))||1;tot+=q.price*qn}});
+      try{var pn=0,tot=0;waitList.forEach(function(x){var q=(x.plan&&x.est>0?{price:x.est}:null)||priceFor(x)||(x.est>0?{price:x.est}:null);if(q){pn++;var qn=parseFloat(String(x.qty||"1").replace(/[^\d.]/g,""))||1;tot+=q.price*qn}});
         if(waitList.length){var et=h("div","meta","💰 Estimated cost: "+money(tot)+" ("+pn+" of "+waitList.length+" items have a known price)");et.style.fontWeight="700";c.appendChild(et)}}catch(e){}
       c.appendChild(h("p","meta","Going shopping? Pick where you are going to see just that list, and download it to take with you. Tick an item when you have bought it. It moves to “Bought, waiting for confirmation”; when the other parent confirms, it moves to Completed and shows on the Checklist."));
       var chips=h("div");chips.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0";
