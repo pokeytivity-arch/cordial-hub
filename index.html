@@ -1092,7 +1092,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">14 Dec 2026 · 08:05</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">14 Dec 2026 · 08:15</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -2617,7 +2617,7 @@ function stkAddDlg(opt){
         try{
           var paths=[];for(var k=0;k<thumbs.length;k++){var tk0=thumbs[k];if(tk0&&tk0.path){paths.push(tk0.path);continue}var bl=await (await fetch(tk0)).blob();paths.push(await upload("docs",bl,"receipt.jpg"))}
           var d0=wd.value?new Date(wd.value+"T12:00:00").getTime():Date.now(),base=Math.min(Date.now(),d0);
-          var prMsg="";try{var prc=[];pick.forEach(function(p){var it=p.it,q=+it.qty||1;if(!(it.price>0))return;var u=it.price/q;if(cur!=="NGN"){if(fxR>0)u*=fxR;else return}u=Math.round(u);var pv=prLast(p.nm.value.trim(),it.brand||"",it.size||"");if(pv&&pv.price>0&&Math.abs(u-pv.price)/pv.price>=.02){var pc=prPct(pv.price,u);prc.push(p.nm.value.trim()+" "+money(pv.price)+" → "+money(u)+" ("+(pc>0?"+":"")+pc+"%)")}});if(prc.length)prMsg=" 📈 Price changes: "+prc.slice(0,3).join("; ")+(prc.length>3?" and "+(prc.length-3)+" more":"")+". See Price compare."}catch(e){}
+          var prMsg="";try{var prc=[];pick.forEach(function(p){var it=p.it,q=+it.qty||1;if(!(it.price>0))return;var u=it.price/q;if(cur!=="NGN"){if(fxR>0)u*=fxR;else return}u=Math.round(u);var pv=prLast(p.nm.value.trim(),it.brand||"",it.size||"");if(pv&&pv.price>0&&Math.abs(u-pv.price)/pv.price>=.02&&Math.abs(u-pv.price)/pv.price<=.6){var pc=prPct(pv.price,u);prc.push(p.nm.value.trim()+" "+money(pv.price)+" → "+money(u)+" ("+(pc>0?"+":"")+pc+"%)")}});if(prc.length)prMsg=" 📈 Price changes: "+prc.slice(0,3).join("; ")+(prc.length>3?" and "+(prc.length-3)+" more":"")+". See Price compare."}catch(e){}
           var nClo=0,nSup=0;
           for(var n=0;n<pick.length;n++){var p=pick[n],it=p.it,id=(p.clo?"clo_":"sup_")+Date.now().toString(36)+n+Math.random().toString(36).slice(2,5);
             if(p.clo){nClo++;var phP=null;if(p.ph&&p.ph.photo){try{phP=await upload("docs",await (await fetch(p.ph.photo)).blob(),"clothes.jpg")}catch(e){phP=null}}
@@ -3539,9 +3539,9 @@ var PLAN=[
  {id:"chiccodet",t:"Chicco baby moments detangler",u:"",p:8500,d:90,k:"2_5",q:PLANQ}
 ];
 /* ---------- Price history: every receipt adds a price for each item; the plan uses the newest price; Price compare shows how prices moved ---------- */
-var PRMATCH={nido:{m:[["nido"]]},nutribom:{m:[["nutribom"]]},wellkid:{m:[["wellkid"],["well kid"]]},diapers:{m:[["diaper"]],n:["cream","bag","rash","changing"]},wipes:{m:[["wipe"]]},sudocrem:{m:[["sudocrem"]]},
-  soap:{m:[["soap"]],n:["dish","liquid","detergent","washing"]},powder:{m:[["powder"]],n:["milk","detergent","washing","formula"]},shampoo:{m:[["shampoo"]]},conditioner:{m:[["conditioner"]]},
-  chiccodet:{m:[["chicco","detangl"]]},detangler:{m:[["amal","detangl"],["easy comb"]]},booster:{m:[["booster"]]},butter:{m:[["hair","butter"],["amal","butter"]]}};
+var PRMATCH={nido:{m:[["nido"]]},nutribom:{m:[["nutribom"]]},wellkid:{m:[["wellkid"],["well kid"]]},diapers:{m:[["softcare","diaper"]],n:["cream","bag","rash","changing","wipe"]},wipes:{m:[["angel","wipe"]]},sudocrem:{m:[["sudocrem"]]},
+  soap:{m:[["boots","soap"]],n:["dish","liquid","detergent","washing"]},powder:{m:[["chicco","powder"]]},shampoo:{m:[["amal","shampoo"]]},conditioner:{m:[["amal","conditioner"]]},
+  chiccodet:{m:[["chicco","detangl"]]},detangler:{m:[["amal","detangl"],["easy comb"]]},booster:{m:[["amal","booster"]]},butter:{m:[["amal","butter"]]}};
 function prPlanOf(txt){var t=" "+stkNorm(txt)+" ";for(var id in PRMATCH){var r=PRMATCH[id];if(r.n&&r.n.some(function(w){return t.indexOf(w)>=0}))continue;if(r.m.some(function(a){return a.every(function(w){return t.indexOf(w)>=0})}))return id}return null}
 function prSing(t){return stkNorm(t).split(" ").map(function(w){return w.length>3&&/s$/.test(w)&&!/ss$/.test(w)?w.slice(0,-1):w}).join(" ")}
 function prKey(name,brand,size){var pid=prPlanOf((name||"")+" "+(brand||"")+" "+(size||""));return pid?"plan:"+pid:"n:"+prSing(name)}
@@ -3553,7 +3553,8 @@ function priceHist(){
   function add(name,brand,size,qty,line,unit,date,shop,src,cur,fx){
     if(!name)return;var q=qty>0?qty:1,u=unit>0?unit:line>0?line/q:0;if(cur&&cur!=="NGN"){if(fx>0)u*=fx;else return}
     if(!(u>0))return;var ts=Date.parse(String(date||"").slice(0,10)+"T12:00:00");if(!ts)return;
-    var k=prKey(name,brand,size),dk=k+"|"+String(date).slice(0,10)+"|"+Math.round(u);if(seen[dk])return;seen[dk]=1;
+    var k=prKey(name,brand,size);if(k.indexOf("plan:")===0){var pit=PLAN.filter(function(x){return "plan:"+x.id===k})[0];if(pit&&(u<pit.p*.4||u>pit.p*2.5))k="n:"+prSing(name)}
+    var dk=k+"|"+String(date).slice(0,10)+"|"+Math.round(u);if(seen[dk])return;seen[dk]=1;
     pts.push({k:k,pid:k.indexOf("plan:")===0?k.slice(5):null,name:name,brand:brand||"",size:size||"",qty:q,price:Math.round(u),ts:ts,date:String(date).slice(0,10),shop:shop||"",src:src});
   }
   xo.forEach(function(x){if(x.removed||!(x.kind==="supply"||x.kind==="clothes"))return;add(x.name,x.brand,x.size,+x.qty||1,+x.price||0,0,x.date,x.store,x.kind,x.cur,x.fx)});
