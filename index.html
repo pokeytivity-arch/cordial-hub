@@ -1092,7 +1092,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">14 Dec 2026 · 08:40</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">14 Dec 2026 · 09:10</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -2149,6 +2149,18 @@ function chkShopCheck(x,buyerId){
   done[c.k]=cur;xtDoc(pid,rec);xtDoc("chk_state",{kind:"chk",done:done});return pid;
 }
 function chkFromShop(x){try{chkShopCheck(x,x.fulfilledBy||myId)}catch(e){}}
+/* a receipt added in Supplies also ticks the matching "Waiting to be bought" items on the shopping list (bought, waiting for confirmation) */
+async function shopFromRcpt(items,paths,store){
+  var wait=(S.xo||[]).filter(function(x){return x.kind==="shop"&&(x.status||"requested")==="requested"&&!x.share}).sort(function(a,b){return String(a.date||"").localeCompare(String(b.date||""))});
+  var used={},n=0,names=[];
+  for(var i=0;i<items.length;i++){var it=items[i],txt=it.name+" "+(it.brand||"")+" "+(it.size||""),pid=prPlanOf(txt),iw=priceWords(txt),best=null,bs=0;
+    wait.forEach(function(x){if(used[x.id])return;var xp=x.plan?String(x.id||"").replace(/^plan_\d{4}-\d{2}_/,""):prPlanOf((x.title||"")+" "+(x.brand||"")),sc=0;
+      if(pid&&xp)sc=pid===xp?1:0;else{var xw=priceWords((x.title||"")+" "+(x.brand||""));if(xw.length)sc=xw.filter(function(w){return iw.some(function(v){return v===w||(w.length>3&&(v.indexOf(w)===0||w.indexOf(v)===0))})}).length/xw.length}
+      if(sc>bs){bs=sc;best=x}});
+    if(best&&bs>=.6){used[best.id]=1;n++;names.push(best.title);try{await db.doc("expenses/"+best.id).update({status:"fulfilled",fulfilledBy:myId,fulfilledAt:Date.now(),chkPid:null,rcpt:paths||[],rcptStore:store||""})}catch(e){n--;names.pop()}}
+  }
+  return {n:n,names:names};
+}
 function shopCheck(x){
   db.doc("expenses/"+x.id).update({status:"fulfilled",fulfilledBy:myId,fulfilledAt:Date.now(),chkPid:null,_selfie:"fulfilled"}).then(function(){
     if(!x.share)setTimeout(function(){babyPost("both",x.title+" was just bought for Janet"+(x.store?" from "+x.store:"")+". Shopping done!",true,{tone:"funny"})},1500)}).catch(fail);
@@ -2623,6 +2635,8 @@ function stkAddDlg(opt){
             if(p.clo){nClo++;var phP=null;if(p.ph&&p.ph.photo){try{phP=await upload("docs",await (await fetch(p.ph.photo)).blob(),"clothes.jpg")}catch(e){phP=null}}
               await xtDoc(id,{rcptHash:window.__rcptHashes||[],photoPath:phP,photo:phP?1:0,kind:"clothes",date:key(new Date(base)),name:p.nm.value.trim(),brand:it.brand||"",cat:p.ccs.value,size:p.csz.value.trim(),pieces:Math.max(1,parseInt(p.cpc.value,10)||1),color:p.ccol.value.trim(),qty:it.qty||1,price:it.price,cur:cur,fx:fxR||null,store:j.store||"",ts:base,by:myId,rcpt:paths,added:Date.now()});continue}
             nSup++;await xtDoc(id,{rcptHash:window.__rcptHashes||[],kind:"supply",date:key(new Date(base)),name:p.nm.value.trim(),brand:it.brand||"",qty:it.qty||1,unit:it.unit||"",size:it.size||"",price:it.price,store:j.store||"",cur:cur,fx:fxR||null,section:it.section||"",days:parseInt(p.di.value,10)||0,ts:base,by:myId,rcpt:paths,photo:0,added:Date.now()})}
+          var shR={n:0};try{shR=await shopFromRcpt(pick.filter(function(p){return !p.clo}).map(function(p){return {name:p.nm.value.trim(),brand:p.it.brand||"",size:p.it.size||""}}),paths,j.store||"")}catch(e){}
+          if(shR.n)prMsg+=" ✅ Shopping list: "+shR.n+(shR.n===1?" item":" items")+" moved to “Bought, waiting for confirmation”.";
           var exMsg="";
           if(exSel.value&&me){
             var amt=exAmt;
@@ -3662,7 +3676,7 @@ function planCard(){
   d.open=!!FOLDOPEN.plan;d.addEventListener("toggle",function(){FOLDOPEN.plan=d.open});
   var sm=h("summary");sm.style.cssText="cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center";
   sm.appendChild(h("b",null,"📅 Janet’s "+PLANY+" shopping plan"));var yr=0;for(var i=0;i<12;i++)yr+=planTotal(i);sm.appendChild(h("span","meta",money(yr)+" for the year ▾"));d.appendChild(sm);
-  d.appendChild(h("p","meta","From 1 January "+PLANY+", each month’s items are added to “Waiting to be bought” on the 1st. Quarterly items (soap, powder and hair care) come in January, April, July and October. When an item is bought and confirmed, its Checklist meter starts. Prices start from the "+PLANSHOP+" receipt of 11 October 2026 and update by themselves from the newest receipt for each item. Open a month, tick what you want, and send the list to "+PLANSHOP+"."));
+  var pl=h("p",null,"🛒 Monthly supplies are for the whole month. If anything runs out before the next delivery, the weekly support covers it.");pl.style.cssText="font-weight:600;margin:6px 0";d.appendChild(pl);
   var tip=h("p","meta","🚽 January to March is potty training, so diapers go down from 4 packs to 3, then 2, then 1 pack a month for nights. Nutribom also goes down as Janet eats more family food: 8 packs a month (what she used from the end of November to the end of December), then 7, 6 and 5.");tip.style.fontWeight="600";d.appendChild(tip);
   PLANMN.forEach(function(mn,mi){
     var md=h("details");md.style.cssText="border-top:1px solid rgba(128,128,128,.2);padding:8px 0";md.open=mi===cur;
@@ -3814,7 +3828,8 @@ function xtShop(){
     r.appendChild(a)},function(c){
       try{var pn=0,tot=0;waitList.forEach(function(x){var pid0=x.plan&&String(x.id||"").replace(/^plan_\d{4}-\d{2}_/,""),pit0=pid0&&PLAN.filter(function(p){return p.id===pid0})[0],q=(pit0?{price:planPrice(pit0)}:null)||(x.plan&&x.est>0?{price:x.est}:null)||priceFor(x)||(x.est>0?{price:x.est}:null);if(q){pn++;var qn=parseFloat(String(x.qty||"1").replace(/[^\d.]/g,""))||1;tot+=q.price*qn}});
         if(waitList.length){var et=h("div","meta","💰 Estimated cost: "+money(tot)+" ("+pn+" of "+waitList.length+" items have a known price)");et.style.fontWeight="700";c.appendChild(et)}}catch(e){}
-      c.appendChild(h("p","meta","Going shopping? Pick where you are going to see just that list, and download it to take with you. Tick an item when you have bought it. It moves to “Bought, waiting for confirmation”; when the other parent confirms, it moves to Completed and shows on the Checklist."));
+      if(canWrite&&waitList.length){var rb=h("button","go","📸 Bought them? Add the receipt");rb.type="button";rb.style.marginBottom="6px";rb.onclick=function(){stkAddDlg({bill:true})};c.appendChild(rb)}
+      c.appendChild(h("p","meta","Going shopping? Pick where you are going to see just that list, and download it to take with you. Add the receipt once (here or in Supplies): everything on it is ticked as bought, goes to Supplies with its meter, and its prices are recorded. Or tick an item when you have bought it. It moves to “Bought, waiting for confirmation”; when the other parent confirms, it moves to Completed and shows on the Checklist."));
       var chips=h("div");chips.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0";
       function chip(label,val,n){var b=h("button",SHF===val?"go":"quiet",label+" ("+n+")");b.type="button";b.style.cssText="padding:6px 12px;font-size:.85rem;border-radius:999px";b.onclick=function(){SHF=val;xtShop()};chips.appendChild(b)}
       chip("All","all",waitAll.length);stores.forEach(function(sn){chip(sn,sn,waitAll.filter(function(x){return stOf(x)===sn}).length)});
@@ -3942,6 +3957,7 @@ function xtSup0(){
   var f2=h("span",null,"Our Mummy"+(mum?" · "+mum.name:" (not joined yet)"));f2.style.color=GREEN;
   dir.appendChild(f1);dir.appendChild(h("span",null,"→"));dir.appendChild(f2);c.appendChild(dir);
   c.appendChild(h("p","meta","This is Our Daddy’s support towards Janet’s everyday needs, with thanks to Our Mummy for the love, time and care she puts into being present for Janet every day. It can be sent weekly or monthly. Our Daddy attaches the transaction receipt, and Our Mummy confirms it arrived."));
+  var mline=h("p",null,"🛒 Monthly supplies are for the whole month. If anything runs out before the next delivery, the weekly support covers it.");mline.style.cssText="font-weight:600;margin:6px 0";c.appendChild(mline);
   var sum=h("div");sum.style.cssText="font-size:1.4rem;font-weight:800;margin:4px 0";sum.textContent=cfg.amount?money(cfg.amount)+(wk?" per week":" per month"):"Amount not set yet";c.appendChild(sum);
   if(canSet){
     var fq=h("select");fq.setAttribute("aria-label","How often support is paid");fq.style.marginTop="8px";[["monthly","Monthly"],["weekly","Weekly"]].forEach(function(o){var op=h("option",null,o[1]);op.value=o[0];fq.appendChild(op)});fq.value=wk?"weekly":"monthly";
