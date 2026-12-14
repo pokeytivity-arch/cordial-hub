@@ -112,5 +112,47 @@ exports.handler = async () => {
       }
     }
   } catch {}
+  // Janet's food support (₦150,000 in April and September from 2027): remind Daddy at 9am Lagos time
+  // 7, 3 and 1 days before the 1st, on the day, then every 3 days while it is unpaid (up to 4 more times).
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", hour12: false, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+    const g = (t) => (parts.find((x) => x.type === t) || {}).value;
+    if (Number(g("hour")) === 9) {
+      const today = Date.UTC(+g("year"), +g("month") - 1, +g("day"));
+      const MN = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      for (const y of [+g("year"), +g("year") + 1]) {
+        if (y < 2027) continue;
+        for (const m of [4, 9]) {
+          const due = Date.UTC(y, m - 1, 1), diff = Math.round((due - today) / DAY);
+          const after = -diff;
+          const hit = [7, 3, 1, 0].includes(diff) || (after > 0 && after <= 12 && after % 3 === 0);
+          if (!hit) continue;
+          const id = `sup_food_${y}_${String(m).padStart(2, "0")}`;
+          const doc = (await readDoc(`expenses/${id}`)) || {};
+          if (doc.paidAt) continue;
+          const tagDay = new Date(today).toISOString().slice(0, 10);
+          const rlog = (await readDoc("profiles/foodremind")) || {};
+          if (rlog[id + "@" + tagDay]) continue;
+          const when = diff > 1 ? `due in ${diff} days (1 ${MN[m - 1]})` : diff === 1 ? "due tomorrow" : diff === 0 ? "due today" : `${after} days overdue`;
+          const payload = { kind: "task", title: "🍚 Janet’s food support", body: `₦150,000 for ${MN[m - 1]} ${y} is ${when}. Send it to Our Mummy and attach the receipt.`, tag: "food-" + id, url: "/?goto=food" };
+          for (const mm of members.filter((x) => x.is_owner)) {
+            const key = `profiles/cp_${mm.user_id}`;
+            const pd = (await readDoc(key)) || {};
+            const subs = Array.isArray(pd.push) ? pd.push : [];
+            const keep = [];
+            for (const sub of subs) {
+              if (!sub || !sub.endpoint || !sub.keys) continue;
+              let c = 0;
+              try { c = await push._sendOne(sub, payload); } catch { c = 0; }
+              if (c >= 200 && c < 300) sent++;
+              if (c !== 404 && c !== 410) keep.push(sub);
+            }
+            if (keep.length !== subs.length) { pd.push = keep; await writeDoc(key, "profiles", `cp_${mm.user_id}`, pd); }
+          }
+          await writeDoc("profiles/foodremind", "profiles", "foodremind", { ...rlog, [id + "@" + tagDay]: 1 });
+        }
+      }
+    }
+  } catch {}
   return { statusCode: 200, body: JSON.stringify({ checked: rows.length, sent }) };
 };

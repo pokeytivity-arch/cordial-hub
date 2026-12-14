@@ -1092,7 +1092,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">14 Dec 2026 · 07:45</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">14 Dec 2026 · 08:05</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -3878,7 +3878,52 @@ function supGrp(parent,k,label){
   var g={body:body,n:{},paint:function(){var n=g.n,p=[];if(n.ok)p.push(n.ok+" received");if(n.wait)p.push(n.wait+" waiting");if(n.due)p.push(n.due+" unpaid");if(n.fut)p.push(n.fut+" not due");c.textContent=p.join(" · ");c.style.color=n.due?"#e8833a":""}};
   parent.__g[k]=g;return g;
 }
-function xtSup(){
+function xtSup(){xtSup0();try{xtFood()}catch(e){}}
+/* ---------- Janet's food support: Our Daddy sends ₦150,000 in April and September for Janet's share of family food ---------- */
+var FOODSUP={amount:150000,months:[4,9],from:2027};
+function foodRows(){var now=new Date(),last=Math.max(FOODSUP.from,now.getFullYear()+(now.getMonth()>=8?1:0)),out=[];
+  for(var y=FOODSUP.from;y<=last;y++)FOODSUP.months.forEach(function(m){out.push({y:y,m:m,id:"sup_food_"+y+"_"+pad(m),due:new Date(y,m-1,1)})});return out}
+function xtFood(){
+  var box=$("#xs-sup");if(!box)return;
+  var dad=ownerM(),mum=mumM(),canSet=myRole()==="daddy"&&canWrite,to=mum?mum.user_id:"";
+  var recs={};(S.xo||[]).forEach(function(x){if(x.kind==="sup")recs[x.id]=x});
+  var mn=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var c=h("div","card");c.id="foodsup";c.appendChild(h("h2",null,"🍚 Janet’s food support"));
+  c.appendChild(h("p","meta","Our Daddy’s contribution to Janet’s share of the family food: "+money(FOODSUP.amount)+" in April and September each year, from "+FOODSUP.from+". Rice, oil, spaghetti and seasoning are bought separately. Our Daddy gets a reminder a week before, and Our Mummy confirms it arrived."));
+  var rows=foodRows(),now=new Date(),yrT=FOODSUP.amount*FOODSUP.months.length;
+  var sm=h("div");sm.style.cssText="font-size:1.2rem;font-weight:800;margin:4px 0 8px";sm.textContent=money(FOODSUP.amount)+" × 2 = "+money(yrT)+" a year";c.appendChild(sm);
+  rows.forEach(function(rw){
+    var r=recs[rw.id]||{},lbl=mn[rw.m-1]+" "+rw.y,soon=rw.due-now<=7*864e5,past=now>=rw.due;
+    var row=h("details","item supd");row.style.flexDirection="column";supKeep(row,"p_"+rw.id);
+    var top=h("summary");top.style.cssText="display:flex;justify-content:space-between;gap:8px;align-items:center;cursor:pointer;list-style:none";
+    top.appendChild(h("b",null,lbl));
+    top.appendChild(r.receivedAt?xtChip("Received","#1fa855"):r.paidAt?xtChip("Paid · waiting for confirmation","#2f7de1"):past?xtChip("Due","#e8833a"):soon?xtChip("Due soon","#e8833a"):xtChip("Upcoming","#8a949c"));
+    row.appendChild(top);
+    row.appendChild(h("div","meta",money(r.amount||FOODSUP.amount)+" · due 1 "+mn[rw.m-1]+(r.paidAt?" · paid "+new Date(r.paidAt).toLocaleDateString(undefined,{day:"numeric",month:"short"}):"")+(r.receivedAt?" · received "+new Date(r.receivedAt).toLocaleDateString(undefined,{day:"numeric",month:"short"})+" by "+xtName(r.receivedBy):"")));
+    var rcl=xtRc(r.receipts&&r.receipts.length?r.receipts:(r.receipt?[r.receipt]:[]),"Transaction receipt");if(rcl)row.appendChild(rcl);
+    var sbg=aiBadge(r,"expenses");if(sbg)row.appendChild(sbg);
+    var acts=h("div");
+    if(!r.paidAt&&canSet){
+      var fl=h("input");fl.type="file";fl.multiple=true;fl.accept="image/*,application/pdf";fl.style.marginTop="6px";
+      window.XRF=window.XRF||{};try{if(XRF[rw.id]&&XRF[rw.id].length)fl.files=XRF[rw.id]}catch(e){}fl.addEventListener("change",function(){XRF[rw.id]=fl.files});
+      var lb=h("div","meta",(past||soon?"":"You can pay early. ")+"Attach the transaction receipt (required)");lb.style.marginTop="6px";acts.appendChild(lb);acts.appendChild(fl);
+      var st=h("div","meta");st.style.cssText="margin-top:6px;font-weight:600";var say=function(t){st.textContent=t;note(t)};
+      var pb=xtBtn("Mark as paid",async function(){
+        if(!fl.files||!fl.files[0])return say("Attach the transaction receipt first.");say("Uploading the receipt…");pb.disabled=true;
+        try{var rcs=[];for(var qi=0;qi<fl.files.length;qi++)rcs.push(await xtUp(fl.files[qi]));var sck=await aiVerifyMany(fl.files,{kind:"support",title:"Janet’s food support "+lbl,amount:FOODSUP.amount,date:key(new Date())});rcs.forEach(function(q){q.aicheck=sck});
+          var pt={kind:"sup",sub:"food",date:rw.y+"-"+pad(rw.m)+"-01",amount:FOODSUP.amount,paidAt:rcDateMs(sck.read&&sck.read.date)||Date.now(),paidBy:myId,receipt:rcs[0],_selfie:"paid"};if(rcs.length>1)pt.receipts=rcs;if(sck.status==="review")pt.review={state:"pending"};
+          await xtDoc(rw.id,pt);XRF[rw.id]=null;say("Marked as paid ✓")}catch(e){fail(e);if(!(e&&(e.code==="observer"||e.code==="selfie")))say("Couldn’t mark it as paid: "+String((e&&(e.message||e.code))||"unknown error").slice(0,140))}
+        pb.disabled=false});acts.appendChild(pb);acts.appendChild(st);
+    }
+    if(r.paidAt&&!r.receivedAt){
+      if(to&&to===myId&&canWrite)acts.appendChild(xtBtn("✅ Confirm I received it",function(){xtDoc(rw.id,{receivedAt:Date.now(),receivedBy:myId,_selfie:"received"})}));
+      else acts.appendChild(h("div","meta",to?"Waiting for Our Mummy to confirm.":"Waiting for Our Mummy to join and confirm."));
+      if(isAdminAcct())acts.appendChild(xtBtn("Undo paid",function(){xtDoc(rw.id,{paidAt:null,paidBy:null,receipt:null,selfie_paid:null})},"quiet"));
+    }
+    row.appendChild(acts);c.appendChild(row)});
+  box.appendChild(c);
+}
+function xtSup0(){
   var box=$("#xs-sup");if(!box)return;box.textContent="";
   var cfg=(S.xo||[]).filter(function(x){return x.id==="support_cfg"})[0]||{};
   var dad=ownerM(),mum=mumM(),canSet=myRole()==="daddy"&&canWrite,to=mum?mum.user_id:"";
@@ -5783,7 +5828,7 @@ function selfieRecords(f0,t0){
   (S.docs||[]).forEach(function(x){add(x,"selfie",(x.cat==="Trip"?"Actual meeting: ":"Document: ")+(x.title||""))});
   (S.checkins||[]).forEach(function(x){add(x,"selfie","Check-in / check-out")});
   (S.xo||[]).forEach(function(x){
-    var t=x.kind==="shop"?"Request: "+(x.title||""):x.kind==="todo"?"Task: "+(x.title||""):x.kind==="sup"?"Support "+(String(x.id||"").indexOf("sup_w_")===0?"week of "+(x.date||""):(x.date||"").slice(0,7)):x.kind==="fee"?"School fee "+(x.year||"")+" term "+(x.term||""):x.kind==="feex"?"School payment: "+(x.what||""):"Entry";
+    var t=x.kind==="shop"?"Request: "+(x.title||""):x.kind==="todo"?"Task: "+(x.title||""):x.kind==="sup"?"Support "+(String(x.id||"").indexOf("sup_food_")===0?"(Janet’s food) "+(x.date||"").slice(0,7):(String(x.id||"").indexOf("sup_w_")===0?"week of "+(x.date||""):(x.date||"").slice(0,7))):x.kind==="fee"?"School fee "+(x.year||"")+" term "+(x.term||""):x.kind==="feex"?"School payment: "+(x.what||""):"Entry";
     add(x,"selfie",t+" (made)");add(x,"selfie_fulfilled",t+" (fulfilled)");add(x,"selfie_confirmed",t+" (confirmed)");add(x,"selfie_paid",t+" (paid)");add(x,"selfie_received",t+" (received)")});
   L.sort(function(a,b){return a.ts-b.ts});return L;
 }
@@ -5828,7 +5873,7 @@ async function rpEvidence(from,to){
     var k=x.kind;
     if(k==="shop")addRec(x,"Request",x.title,x.amount,"");
     else if(k==="todo")addRec(x,"Task",x.title,null,"");
-    else if(k==="sup")addRec(x,"Support payment",(String(x.id||"").indexOf("sup_w_")===0?"Weekly support, week of ":"Monthly support, ")+(x.date||""),x.amount,x.date);
+    else if(k==="sup")addRec(x,"Support payment",String(x.id||"").indexOf("sup_food_")===0?"Janet’s food support, "+(x.date||"").slice(0,7):(String(x.id||"").indexOf("sup_w_")===0?"Weekly support, week of ":"Monthly support, ")+(x.date||""),x.amount,x.date);
     else if(k==="fee")addRec(x,"School fee",(x.year||"")+"/"+((x.year||0)+1)+" session, term "+(x.term||""),x.amount,x.date);
     else if(k==="feex")addRec(x,"Other school payment",(x.what||"School payment")+" ("+(x.year||"")+"/"+((x.year||0)+1)+")",x.amount,"");
   });
@@ -6084,7 +6129,7 @@ window.hubSocialPush=function(what,d){
   sb.auth.getSession().then(function(ss){var tk=ss&&ss.data&&ss.data.session&&ss.data.session.access_token;if(!tk)return;
     fetch("/api/push",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tk},body:JSON.stringify({kind:"tag",to:to,title:title,body:body,tag:pid,comments:what!=="react"})}).catch(function(){})}).catch(function(){});
 };
-function openFromUrl(u){try{var pp=String(u||"").match(/[?&]post=([\w-]+)/);if(pp&&typeof showTab==="function"){showTab("feed");var wantC=/[?&]c=1/.test(String(u||"")),tries=0,fnd=function(){var el=document.querySelector('[data-post="'+pp[1]+'"]'),po=(S.posts||[]).filter(function(x){return x.id===pp[1]})[0];if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.style.boxShadow="0 0 0 3px #1877f2";setTimeout(function(){el.style.boxShadow=""},2500)}if(wantC&&po&&typeof openComments==="function"){openComments(po);return}if(!el&&++tries<30)setTimeout(fnd,500)};setTimeout(fnd,400)}var yt=String(u||"").match(/[?&]yt=([\w-]+)/);if(yt&&window.ytOpen)ytOpen(yt[1]);var m=String(u||"").match(/[?&]chat=([\w-]+)/);if(m&&window.waOpenChat)waOpenChat(m[1]);var g=String(u||"").match(/[?&]goto=(\w+)/);if(g&&g[1]==="janet"){showTab("people");setTimeout(openJanetJournal,600)}else if(g&&g[1]==="chk"){showTab("todo");TDT="chk";tdTabs()}else if(g&&g[1]==="todo"){var tk=String(u||"").match(/[?&]task=([\w-]+)/);window.__todoFocus=tk?tk[1]:null;showTab("todo");TDT="tasks";tdTabs();try{renderTodos()}catch(x){}}else if(g&&typeof showTab==="function")showTab(g[1])}catch(e){}}
+function openFromUrl(u){try{var pp=String(u||"").match(/[?&]post=([\w-]+)/);if(pp&&typeof showTab==="function"){showTab("feed");var wantC=/[?&]c=1/.test(String(u||"")),tries=0,fnd=function(){var el=document.querySelector('[data-post="'+pp[1]+'"]'),po=(S.posts||[]).filter(function(x){return x.id===pp[1]})[0];if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.style.boxShadow="0 0 0 3px #1877f2";setTimeout(function(){el.style.boxShadow=""},2500)}if(wantC&&po&&typeof openComments==="function"){openComments(po);return}if(!el&&++tries<30)setTimeout(fnd,500)};setTimeout(fnd,400)}var yt=String(u||"").match(/[?&]yt=([\w-]+)/);if(yt&&window.ytOpen)ytOpen(yt[1]);var m=String(u||"").match(/[?&]chat=([\w-]+)/);if(m&&window.waOpenChat)waOpenChat(m[1]);var g=String(u||"").match(/[?&]goto=(\w+)/);if(g&&g[1]==="janet"){showTab("people");setTimeout(openJanetJournal,600)}else if(g&&g[1]==="chk"){showTab("todo");TDT="chk";tdTabs()}else if(g&&g[1]==="food"){showTab("exp");XT.tab="sup";renderXtra();setTimeout(function(){var e=$("#foodsup");if(e)e.scrollIntoView({behavior:"smooth",block:"start"})},500)}else if(g&&g[1]==="todo"){var tk=String(u||"").match(/[?&]task=([\w-]+)/);window.__todoFocus=tk?tk[1]:null;showTab("todo");TDT="tasks";tdTabs();try{renderTodos()}catch(x){}}else if(g&&typeof showTab==="function")showTab(g[1])}catch(e){}}
 try{if(location.search.indexOf("post=")>=0||location.search.indexOf("chat=")>=0||location.search.indexOf("goto=")>=0||location.search.indexOf("yt=")>=0){var cu=location.search,rt=0;(function w(){var ok=false;try{ok=!!(myId&&S&&S.profLoaded&&typeof showTab==="function")}catch(e){}if(ok||++rt>50){setTimeout(function(){openFromUrl(cu);try{history.replaceState(null,"",location.pathname)}catch(e){}},300)}else setTimeout(w,400)})()}}catch(e){}
 try{if(navigator.serviceWorker)navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.type==="open")openFromUrl(e.data.url)})}catch(e){}
 function previewText(m){
