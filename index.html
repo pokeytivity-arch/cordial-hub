@@ -1092,7 +1092,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">14 Dec 2026 · 09:10</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">18 Dec 2026 · 13:20</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -1894,7 +1894,7 @@ function moneyDup(amt,date,files){
   return hit?{what:hit,amt:amt,day:day}:null;
 }
 /* what an expense was for. New receipts are sorted by Cordial; older ones by their description, receipt items and what Cordial read */
-var EXPCAT={supplies:"Supplies",clothes:"Clothes",medical:"Medical",school:"School",shipping:"Shipping and delivery",other:"Other"};
+var EXPCAT={supplies:"Supplies",clothes:"Clothes",medical:"Medical",school:"School",shipping:"Logistics",other:"Other"};
 function expCat(x){
   if(x.cat&&EXPCAT[x.cat])return x.cat;
   var d=String(x.desc||"").toLowerCase();
@@ -5169,12 +5169,12 @@ function spdItems(){
   var A=(ownerM()||{}).user_id||"",B=(mumM()||{}).user_id||"",out=[];
   function who(id){return id===B?"b":id===A?"a":"o"}
   function dt(s){var p=String(s||"").split("-");return p.length>2?new Date(+p[0],+p[1]-1,+p[2]).getTime():0}
-  (S.exp||[]).forEach(function(x){if(x.review&&x.review.state==="rejected")return;var w0=x.by==="b"?"b":"a";var fc=x.origCur&&x.origCur!=="NGN"&&x.origAmount?x.origCur:"",fo=fc?+x.origAmount:0;var cx="Expenses";try{var ec=expCat(x);cx=ec==="medical"?"Medical":ec==="school"?"School fees":"Expenses"}catch(e){}out.push({w:w0,t:dt(x.date)||x.ts||0,amt:+x.amount||0,c:cx,r:x.reimbAt||0,cur:fc,orig:fo});if(x.reimbAt)out.push({w:w0==="a"?"b":"a",t:x.reimbAt,amt:+x.amount||0,c:cx,r:0,cur:fc,orig:fo})});
+  (S.exp||[]).forEach(function(x){if(x.review&&x.review.state==="rejected")return;var w0=x.by==="b"?"b":"a";var fc=x.origCur&&x.origCur!=="NGN"&&x.origAmount?x.origCur:"",fo=fc?+x.origAmount:0;var cx="Other expenses";try{var ec=expCat(x);cx={medical:"Medical",school:"School fees",supplies:"Supplies",clothes:"Clothes",shipping:"Logistics"}[ec]||"Other expenses"}catch(e){}var ds=x.desc||x.title||"Expense";out.push({w:w0,t:dt(x.date)||x.ts||0,amt:+x.amount||0,c:cx,r:x.reimbAt||0,cur:fc,orig:fo,d:ds});if(x.reimbAt)out.push({w:w0==="a"?"b":"a",t:x.reimbAt,amt:+x.amount||0,c:cx,r:0,cur:fc,orig:fo,d:ds+" (paid back)"})});
   (S.xo||[]).forEach(function(x){
-    if(x.kind==="sup"&&x.paidAt){var ws=who(x.paidBy);out.push({w:ws,t:x.paidAt,amt:+x.amount||0,c:"Support",r:x.reimbAt||0});if(x.reimbAt)out.push({w:ws==="a"?"b":"a",t:x.reimbAt,amt:+x.amount||0,c:"Support",r:0})}
-    else if(x.kind==="feex"&&x.paid)out.push({w:who(x.paidBy||x.by),t:x.paidOn||x.ts||0,amt:+x.amount||0,c:"School fees"});
-    else if(x.kind==="medbill"&&!x.removed){var wm=x.by==="b"?"b":"a",tm=(function(d){var p=String(d||"").split("-");return p.length>2?new Date(+p[0],+p[1]-1,+p[2]).getTime():0})(x.date)||x.ts||0;out.push({w:wm,t:tm,amt:+x.amount||0,c:"Medical",r:x.reimbAt||0});if(x.reimbAt)out.push({w:wm==="a"?"b":"a",t:x.reimbAt,amt:+x.amount||0,c:"Medical",r:0})}
-    else if(x.kind==="fee")(x.payments||[]).forEach(function(p){out.push({w:who(p.by),t:p.ts||0,amt:+p.amount||0,c:"School fees"})});
+    if(x.kind==="sup"&&x.paidAt){var ws=who(x.paidBy),sd=String(x.id||"").indexOf("sup_food_")===0?"Janet’s food support":String(x.id||"").indexOf("sup_w_")===0?"Weekly support, week of "+(x.date||""):"Support "+(x.date||"").slice(0,7);out.push({w:ws,t:x.paidAt,amt:+x.amount||0,c:"Support",r:x.reimbAt||0,d:sd});if(x.reimbAt)out.push({w:ws==="a"?"b":"a",t:x.reimbAt,amt:+x.amount||0,c:"Support",r:0,d:sd+" (paid back)"})}
+    else if(x.kind==="feex"&&x.paid)out.push({w:who(x.paidBy||x.by),t:x.paidOn||x.ts||0,amt:+x.amount||0,c:"School fees",d:x.title||x.name||x.desc||"School extra"});
+    else if(x.kind==="medbill"&&!x.removed){var wm=x.by==="b"?"b":"a",tm=(function(d){var p=String(d||"").split("-");return p.length>2?new Date(+p[0],+p[1]-1,+p[2]).getTime():0})(x.date)||x.ts||0,md=(x.title||"Medical bill")+(x.place?" · "+x.place:"");out.push({w:wm,t:tm,amt:+x.amount||0,c:"Medical",r:x.reimbAt||0,d:md});if(x.reimbAt)out.push({w:wm==="a"?"b":"a",t:x.reimbAt,amt:+x.amount||0,c:"Medical",r:0,d:md+" (paid back)"})}
+    else if(x.kind==="fee")(x.payments||[]).forEach(function(p){out.push({w:who(p.by),t:p.ts||0,amt:+p.amount||0,c:"School fees",d:(x.title||x.term||x.name||"School fees")+(p.note?" · "+p.note:"")})});
   });
   return out;
 }
@@ -5203,14 +5203,20 @@ function renderSpend(){
   var who=admin?["a","b"]:(mine?[mine]:[]);
   var L=$("#spend");L.textContent="";
   if(!who.length){L.appendChild(h("p","empty","Nothing to show for this account."));return}
-  var cats=["Expenses","Support","School fees","Medical"],grand=0;
+  var cats=["Supplies","Clothes","Logistics","Other expenses","Medical","School fees","Support"],CI={"Supplies":"🧴","Clothes":"👗","Logistics":"🚚","Other expenses":"🧾","Medical":"🩺","School fees":"🎓","Support":"💵"},grand=0;
   who.forEach(function(w){
     var mine_=items.filter(function(i){return i.w===w}),tot=mine_.reduce(function(q,i){return q+i.amt},0);grand+=tot;
     var row=h("div","item"),c=h("div");c.style.flex="1";
     c.appendChild(h("div","meta",(admin?nm(w):"You")+(RB?" · paid back":"")));
     var big=h("div",null,money(tot));big.style.cssText="font-size:1.25rem;font-weight:800";c.appendChild(big);
     var mx=spdMix(mine_);if(mx.multi){var ml=h("div","meta","Paid in: "+mx.txt);ml.style.fontWeight="600";c.appendChild(ml)}
-    cats.forEach(function(k){c.appendChild(h("div","meta",k+": "+spdMix(mine_.filter(function(i){return i.c===k})).txt))});
+    var known={};cats.forEach(function(k){known[k]=1});var extra=[];mine_.forEach(function(i){if(!known[i.c]){known[i.c]=1;extra.push(i.c)}});
+    cats.concat(extra).forEach(function(k){var its=mine_.filter(function(i){return i.c===k}).sort(function(p,q){return q.t-p.t}),dd=h("details");dd.style.cssText="border-top:1px solid rgba(128,128,128,.15);padding:6px 0";
+      var sm=h("summary");sm.style.cssText="display:flex;justify-content:space-between;gap:8px;cursor:"+(its.length?"pointer":"default")+";list-style:none";
+      var l1=h("span",null,(CI[k]||"•")+" "+k+(its.length?" ("+its.length+")":""));var r1=h("b",null,spdMix(its).txt);r1.style.textAlign="right";if(!its.length){l1.style.opacity=r1.style.opacity=".5"}sm.appendChild(l1);sm.appendChild(r1);dd.appendChild(sm);
+      if(!its.length)sm.onclick=function(e){e.preventDefault()};
+      its.forEach(function(i){var ln=h("div");ln.style.cssText="display:flex;justify-content:space-between;gap:10px;padding:5px 0 5px 26px;font-size:.88rem";var lt=h("span");lt.appendChild(document.createTextNode(i.d||k));lt.appendChild(h("div","meta",new Date(i.t).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})));ln.appendChild(lt);ln.appendChild(h("span",null,i.cur?cloMoney(i.orig,i.cur)+" (≈ "+money(i.amt)+")":money(i.amt)));dd.appendChild(ln)});
+      c.appendChild(dd)});
     row.appendChild(c);L.appendChild(row)});
   if(admin){var g=h("div","item"),gc=h("div");gc.appendChild(h("div","meta","Together"+(RB?" · paid back":"")));var gb=h("div",null,money(grand));gb.style.cssText="font-size:1.25rem;font-weight:800";gc.appendChild(gb);var gm=spdMix(items.filter(function(i){return who.indexOf(i.w)>=0}));if(gm.multi)gc.appendChild(h("div","meta","Paid in: "+gm.txt));g.appendChild(gc);L.appendChild(g)}
 }
