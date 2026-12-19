@@ -1092,7 +1092,7 @@ window.hubGreetShow=function(who,pt,z){
     <div class="arow" id="selfrow" hidden><span>Selfie check<br><small class="meta">Photo saved with every request, document, expense and check-in</small></span><button id="selfbtn" class="go sm" type="button">On</button></div>
     <div class="arow"><span>Call ringtone</span><span style="display:flex;gap:6px;align-items:center"><select id="ringsel" aria-label="Call ringtone"></select><button class="go sm" id="ringpv" type="button" aria-label="Play ringtone">▶</button></span></div>
     <div class="arow"><span>Camera and microphone for calls</span><button class="go sm" id="camguidebtn" type="button">How to allow</button></div>
-    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">18 Dec 2026 · 13:20</span></div>
+    <div class="arow"><span>Hub version</span><span class="meta" id="hubver">19 Dec 2026 · 12:40</span></div>
     <input id="ringfile" type="file" accept="audio/*" hidden>
     <div class="arow"><span>Reaction skin tone</span><span id="tonebar"></span></div>
     <div class="arow" id="swrow" hidden><span>Switch account<br><small class="meta">Only for you: Cordial Coparent and your Parent account</small></span><button class="go sm" id="swbtn2" type="button"></button></div>
@@ -3592,7 +3592,7 @@ function prSpark(pts){var W=84,H=26,vs=pts.map(function(p){return p.price}),mn=M
 function prLabel(g){var l=g.pts[g.pts.length-1];if(g.k.indexOf("plan:")===0){var it=PLAN.filter(function(x){return "plan:"+x.id===g.k})[0];if(it)return it.t}
   return (l.brand&&stkNorm(l.name).indexOf(stkNorm(l.brand))<0?l.brand+" ":"")+l.name}
 function prDay(d){return new Date(d+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}
-var PRF="all",PRQ="";
+var PCF="all",PCQ="";
 function priceCompare(){
   var ov=h("div");ov.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px";
   var c=h("div","card");c.style.cssText="width:min(96vw,580px);max-height:92vh;overflow:auto;box-sizing:border-box;margin:0";ov.appendChild(c);
@@ -3609,13 +3609,13 @@ function priceCompare(){
     /* what the 2027 plan costs now, against the October prices */
     var yrNew=0,yrOld=0;PLAN.forEach(function(it){var n=it.q.reduce(function(a,b){return a+b},0);yrNew+=n*planPrice(it);yrOld+=n*it.p});
     if(yrNew!==yrOld){var yp=h("div","meta","📅 "+PLANY+" plan at today’s prices: "+money(yrNew)+" (was "+money(yrOld)+" at October prices, "+(yrNew>yrOld?"+":"")+prPct(yrOld,yrNew)+"%)");yp.style.fontWeight="600";c.appendChild(yp)}
-    var q=h("input");q.placeholder="🔍 Find an item";q.value=PRQ;q.style.margin="8px 0 6px";q.oninput=function(){PRQ=q.value;list()};c.appendChild(q);
+    var q=h("input");q.placeholder="🔍 Find an item";q.value=PCQ;q.style.margin="8px 0 6px";q.oninput=function(){PCQ=q.value;list()};c.appendChild(q);
     var ch=h("div");ch.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px";c.appendChild(ch);
     [["all","All",gs.length],["up","Went up",up.length],["down","Went down",dn.length],["plan","Monthly plan",gs.filter(function(r){return r.plan}).length],["one","One price so far",gs.length-multi.length]].forEach(function(o){
-      var b=h("button",PRF===o[0]?"go":"quiet",o[1]+" ("+o[2]+")");b.type="button";b.style.cssText="padding:6px 12px;font-size:.85rem;border-radius:999px;text-decoration:none"+(PRF===o[0]?"":";background:rgba(128,128,128,.14)");b.onclick=function(){PRF=o[0];draw()};ch.appendChild(b)});
+      var b=h("button",PCF===o[0]?"go":"quiet",o[1]+" ("+o[2]+")");b.type="button";b.style.cssText="padding:6px 12px;font-size:.85rem;border-radius:999px;text-decoration:none"+(PCF===o[0]?"":";background:rgba(128,128,128,.14)");b.onclick=function(){PCF=o[0];draw()};ch.appendChild(b)});
     var box=h("div");c.appendChild(box);
-    function list(){box.textContent="";var t=stkNorm(PRQ);
-      var rs=gs.filter(function(r){return (PRF==="all"||(PRF==="up"&&r.n>1&&r.pc>0)||(PRF==="down"&&r.n>1&&r.pc<0)||(PRF==="plan"&&r.plan)||(PRF==="one"&&r.n===1))&&(!t||stkNorm(r.name).indexOf(t)>=0)});
+    function list(){box.textContent="";var t=stkNorm(PCQ);
+      var rs=gs.filter(function(r){return (PCF==="all"||(PCF==="up"&&r.n>1&&r.pc>0)||(PCF==="down"&&r.n>1&&r.pc<0)||(PCF==="plan"&&r.plan)||(PCF==="one"&&r.n===1))&&(!t||stkNorm(r.name).indexOf(t)>=0)});
       rs.sort(function(a,b){return (b.n>1)-(a.n>1)||Math.abs(b.pc)-Math.abs(a.pc)||a.name.localeCompare(b.name)});
       if(!rs.length){box.appendChild(h("p","meta","Nothing here."));return}
       rs.forEach(function(r){var d=h("details");d.style.cssText="border-top:1px solid rgba(128,128,128,.2);padding:9px 0";
